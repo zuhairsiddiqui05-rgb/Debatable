@@ -357,6 +357,28 @@ button.chip{cursor:pointer}
 @media (max-width:560px){.cmode+.seg{margin:10px 0 0 0!important;display:flex;width:max-content}}
 .qbar .prog{justify-content:center;margin-top:12px}
 .froles.court.hostroles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));max-width:980px;margin-top:6px}.froles.court.hostroles .raud{grid-column:auto;min-height:64px}
+/* pre-game lobby */
+.lobby .ltop{display:flex;align-items:center;gap:14px;padding-top:18px}
+.audbub{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--sh)}
+.audbub .audname{border:0;background:transparent;border-radius:999px;min-height:36px;padding:0 12px;font-weight:700;font-size:14px}
+.audbub .audname b{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:4px;border-radius:999px;background:#e9ebf3;font-size:12px}
+.audbub .audname[aria-pressed=true]{background:var(--ink);color:#fff}.audbub .audname[aria-pressed=true] b{background:rgba(255,255,255,.2)}
+.audbub .qrbtn{border:0;width:36px;height:36px;min-height:36px;padding:0;border-radius:999px;display:grid;place-items:center;background:var(--ink);color:#fff}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ltile{display:grid;align-content:start;gap:8px;text-align:left;padding:22px 24px;border-radius:24px;border:3px solid transparent;color:#fff;min-height:170px;box-shadow:var(--sh);transition:transform .15s ease,box-shadow .15s ease}
+.ltile:hover{transform:translateY(-2px)}
+.ltile[aria-pressed=true]{border-color:#e7c36a;box-shadow:0 0 0 4px rgba(231,195,106,.45),var(--sh)}
+.ltile .lname{font-family:var(--hfont);font-weight:800;font-size:clamp(24px,2.6vw,32px)}
+.ltile .lsub{font-size:14px;opacity:.8;font-weight:500}.ltile .lsub:empty{display:none}
+.ltile .lchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ltile .lchips span{background:rgba(255,255,255,.2);border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}.ltile .lchips i{opacity:.7;font-size:14px}
+.ltile .ljoin{margin-top:auto;font-weight:800;font-size:14px;opacity:.9}
+.ltile.ljudge{grid-column:1/-1;justify-self:center;width:min(100%,560px);min-height:140px;background:var(--judge)}
+.ltile.ljury{grid-column:1/-1;justify-self:center;width:min(100%,560px);min-height:140px;background:var(--jury)}
+.ltile.lpros{background:var(--pros)}.ltile.ldef{background:var(--def)}.ltile.lred{background:var(--red)}.ltile.lblue{background:var(--blue)}
+@media (max-width:640px){.lgrid{grid-template-columns:1fr}}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:20;pointer-events:none;transition:opacity .25s ease,transform .25s ease;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.flobby{display:grid;gap:8px}.flobby div{display:grid;gap:2px;padding:12px 16px;border-radius:14px;background:#fff;box-shadow:var(--sh)}.flobby span{color:var(--mut);font-size:14px}
 </style>
 </head>
 <body>
@@ -3636,12 +3658,12 @@ let lastScreen='';
 function render(){
  if(party&&!party.host){$('#pills').hidden=true;$('#newg').hidden=true;$('#app').innerHTML=`<div>${vFollow()}</div>`;lastScreen='follow';return}
  const a=$('#app'),home=S.screen==='home';
- const game=!['home','modes','cats','subs','setup','ctype','csetup'].includes(S.screen);
+ const game=!['home','modes','cats','subs','setup','ctype','csetup','lobby'].includes(S.screen);
  $('#pills').hidden=!game;$('#newg').hidden=home;
  {const ct=kindOf(S.screen)==='court',pr=S.pros;$('#nr0').textContent=ct?(pr==='red'?'Prosecution':'Defense'):name('red');$('#nb0').textContent=ct?(pr==='blue'?'Prosecution':'Defense'):name('blue');
   const pr0=$('#pills [data-g=score-red]'),pb0=$('#pills [data-g=score-blue]');if(pr0&&pb0){pr0.classList.toggle('cp',ct&&pr==='red');pr0.classList.toggle('cd',ct&&pr!=='red');pb0.classList.toggle('cp',ct&&pr==='blue');pb0.classList.toggle('cd',ct&&pr!=='blue');pr0.style.order=ct&&pr!=='red'?2:'';pb0.style.order=ct&&pr==='blue'?0:''}}
  $('#sr').textContent=fmt(S.score.red);$('#sb').textContent=fmt(S.score.blue);
- const html=({home:vHome,modes:vModes,cats:vCats,subs:vSubs,setup:vSetup,board:vBoard,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal,cfinal:vCfinal})[S.screen]();
+ const html=({home:vHome,modes:vModes,cats:vCats,subs:vSubs,setup:vSetup,board:vBoard,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal,cfinal:vCfinal,lobby:vLobby})[S.screen]();
  const fresh=S.screen!==lastScreen;
  a.innerHTML=fresh?`<div class="screen">${html}</div>`:`<div>${html}</div>`;
  if(S.screen==='debate'||S.screen==='trial')paint();
@@ -3794,7 +3816,6 @@ function vCsetup(){const c=S.cc,P=S.pros,Df=other(P);return`<div class="wrap">${
   <button class="vs" data-act="swaproles" type="button" title="Swap the players on each side" aria-label="Swap the players on prosecution and defense" style="padding:0">⇄</button>
   <div class="tcard def"><span class="role">Defense</span><div class="roster" data-roster="${Df}">${rosterHtml(Df)}</div><p class="small muted" style="margin:0">Shows the defendant is not guilty.</p></div>
  </section>
- ${party&&party.host?(()=>{const hf=hostF();return`<section class="sec" style="padding-bottom:0"><h2>You play as</h2><p class="note" style="margin-top:0">You're hosting on this screen. Pick your own role too. It stays locked for the whole game.</p><div class="froles court hostroles" role="group" aria-label="Your role">${rolesFor(hf).map(([k,l,c])=>`<button type="button" class="${c}" data-pact="role" data-v="${k}" aria-pressed="${party.role===k}">${l}${party.role===k?' ✓':''}</button>`).join('')}</div></section>`})():`<p class="note" style="margin:14px 0 0">Playing with phones? Tap <b>Join / create a party</b> at the top. As the host you can also play as Prosecution, Defense, Judge or Juror.</p>`}
  <section class="sec"><h2>Game mode</h2>
   <div class="seg cmode"><button type="button" data-act="cmatch" data-v="bo" aria-pressed="${c.match!=='quick'}">Best of</button><button type="button" data-act="cmatch" data-v="quick" aria-pressed="${c.match==='quick'}">Quick Match</button></div>
   ${c.match!=='quick'?`<div class="seg" style="margin-left:10px" role="group" aria-label="Number of trials">${[3,5,7].map(n=>`<button type="button" data-act="cbo" data-v="${n}" aria-pressed="${+c.bo===n}">${n} trials</button>`).join('')}</div>`:''}
@@ -3893,6 +3914,35 @@ function vCfinal(){const P=S.pros,Df=other(P),w=S.cwin;return`<div class="wrap" 
  <div class="big-score"><div class="cpros">Prosecution<b>${S.score[P]}</b></div><div class="cdef">Defense<b>${S.score[Df]}</b></div></div>
  <div class="loglist">${S.clog.map((l,i)=>`<div><span>Trial ${i+1}: ${esc(l.t)} <span class="muted small">${l.g?'Guilty':'Not guilty'}${l.g===l.truth?', justice served':l.truth?', got away with it':', innocent convicted'}</span></span><span class="tag" style="background:${ccol(l.w,P)};color:#fff">${l.w===P?'Prosecution':'Defense'} +1</span></div>`).join('')}</div>
  <div class="row"><button class="pri go" data-act="cagain" type="button">Play again</button><button data-act="goto" data-v="csetup" type="button">Change settings</button><button data-act="goto" data-v="home" type="button">Home</button></div></div>`}
+
+function startDebate(){const c=S.cfg;
+ S.score={red:0,blue:0};S.log=[];S.round=0;S.turn='red';S.used=[];S.p3=null;
+ if(c.mode==='jeopardy'){S.board=selCats().slice(0,6).map(cat=>({cat,tiles:shuffle(topicsOf(cat)).slice(0,c.rows).map((tp,i)=>({v:(i+1)*100,t:{...tp,cat},done:0}))}));S.screen='board'}
+ else toPick();
+ render()}
+
+/* ---------- pre-game lobby ---------- */
+function toast(t){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600)}
+function joinSpot(v){const lab=lobbyLabel(v);
+ if(party&&party.host){if(party.role===v)return;party.role=v;PR&&PR.presence({role:v}).catch(()=>{});updPartyBtn();renderParty()}
+ else{if(S.hrole===v)return;S.hrole=v}
+ toast(v==='aud'?'You moved to the Audience':`You joined ${lab}`);render()}
+function lobbyQR(){pm.open=true;pm.err='';if(party&&party.host){renderParty();return}createParty()}
+const lobbyLabel=k=>{const ct=S.lobbyK==='court';if(k==='judge')return'Judge';if(k==='jury')return'Jury';if(k==='aud')return'Audience';return ct?(k===S.pros?'Prosecution':'Defense'):name(k)};
+function vLobby(){const ct=S.lobbyK==='court',me=hostRole(),L=ct?S.pros:'red',Rt=other(L),jury=ct&&S.cc.jury;
+ const tile=(k,cls,sub)=>{const r=roster(k),on=me===k;return`<button type="button" class="ltile ${cls}" data-act="ljoin" data-v="${k}" aria-pressed="${on}"><span class="lname">${esc(lobbyLabel(k))}</span><span class="lsub">${sub}</span><span class="lchips">${r.length?r.map(n=>`<span>${esc(n)}</span>`).join(''):'<i>Nobody yet</i>'}</span><span class="ljoin">${on?"You're here ✓":'Tap to join'}</span></button>`};
+ const aud=[...roster('aud'),...(jury?[]:roster('jury'))];
+ return`<div class="wrap lobby">
+ <div class="ltop"><div class="audbub"><button type="button" class="audname" data-act="ljoin" data-v="aud" aria-pressed="${me==='aud'}" title="${esc(aud.join(', ')||'Nobody in the Audience')}">Audience <b>${aud.length}</b></button><button type="button" class="qrbtn" data-act="lqr" aria-label="Show the QR code to join" title="Show the QR code to join"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm2 2h2v2h-2v-2zm-6 4h2v2h-2v-2zm4 0h4v2h-4v-2zm-2-2h2v2h-2v-2z"/></svg></button></div>
+ ${party?`<span class="muted small">Party code <b>${party.code.toUpperCase()}</b></span>`:''}</div>
+ <div class="lead" style="padding-top:6px"><h2>${ct?'Courtroom lobby':esc(MODES[S.cfg.mode][0])+' lobby'}</h2><p>Tap a spot to join it. Everyone who joins with the QR code starts in the Audience and picks their own spot.</p></div>
+ <div class="lgrid">
+  ${tile('judge','ljudge',ct?'Runs the court and rules on objections':'Scores both teams')}
+  ${tile(L,ct?'lpros':'lred',ct?'Proves the defendant is guilty':'')}
+  ${tile(Rt,ct?'ldef':'lblue',ct?'Shows the defendant is not guilty':'')}
+  ${jury?tile('jury','ljury','Votes guilty or not guilty'):''}
+ </div>
+ <div class="row" style="margin:22px 0 48px"><button class="pri go" data-act="${ct?'cgo':'dgo'}" type="button">Start the game</button><button data-act="goto" data-v="${ct?'csetup':'setup'}" type="button">Back to settings</button></div></div>`}
 
 /* ---------- timer ---------- */
 function paint(){const d=timer();if(!d)return;const c=$('#clock');if(!c)return;const p=curPh();
@@ -4003,7 +4053,7 @@ Reply with JSON only: {"verdict":"guilty" or "not guilty","why":"two or three pl
 let ROOM=null,USER=null,PR=null,party=null,FS=null,peers=[],pubTimer=null,pm={open:false,view:'menu',err:'',busy:false,code:'',nick:''},fEnd=0,fLeft=0,lastPub=0;
 const ART_URL=STANDALONE?location.href.split('#')[0].split('?')[0]:'https://claude.ai/artifact/C37FjUYsAfYPzyJ7sZM83D';
 const code4=()=>Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
-const kindOf=s=>['ctype','csetup','trial','cverdict','creveal','cfinal'].includes(s)?'court':['modes','cats','subs','setup','board','pick','debate','verdict','final'].includes(s)?'debate':null;
+const kindOf=s=>s==='lobby'?((typeof S!=='undefined'&&S&&S.lobbyK)||null):['ctype','csetup','trial','cverdict','creveal','cfinal'].includes(s)?'court':['modes','cats','subs','setup','board','pick','debate','verdict','final'].includes(s)?'debate':null;
 const ROLE_IDS=['red','blue','judge','jury','aud'];
 const courtPros=f=>f&&f.k==='court'?((f.t&&f.t.pros)||f.pr||'red'):null;
 const roleName=(r,f)=>{const P=courtPros(f);if(P&&(r==='red'||r==='blue'))return r===P?'Prosecution':'Defense';return({red:'Red team',blue:'Blue team',judge:'Judge',jury:'Jury',aud:'Audience'})[r]||''};
@@ -4014,7 +4064,8 @@ const roundId=f=>f.t?'t'+f.t.id:f.d?'d'+f.d.q:'';
 function rolesFor(f){const N=f?f.n:['Red team','Blue team'],P=courtPros(f);
  if(P){const jury=f.t?!!f.t.jury:!!f.cj;return[[P,'Prosecution','rp'],[other(P),'Defense','rd'],['judge','Judge','rj'],...(jury?[['jury','Jury','rjy']]:[]),['aud','Audience','raud']]}
  return[['red',esc(N[0]),'rr'],['blue',esc(N[1]),'rb'],['judge','Judge',''],['aud','Audience','']]}
-const roster=t=>[...(party&&party.host&&party.role===t?['You (host)']:[]),...others().filter(p=>p.presence.role===t).map(p=>pstr(p.presence.nick,20)||'Someone')];
+const hostRole=()=>party&&party.host?party.role:(S&&S.hrole)||null;
+const roster=t=>[...((!party||party.host)&&hostRole()===t?['You (host)']:[]),...others().filter(p=>p.presence.role===t).map(p=>pstr(p.presence.nick,20)||'Someone')];
 function rosterHtml(t,pick){if(!party||!party.host)return'';const r=roster(t);return r.length?`<span class="lab">Players</span> ${r.map(n=>pick?`<button type="button" class="chip" data-act="${pick}" data-t="${t}" data-v="${esc(n)}">${esc(n)}</button>`:`<span class="chip">${esc(n)}</span>`).join('')}`:'<span class="lab">No phones on this team yet</span>'}
 function updRosters(){document.querySelectorAll('[data-roster]').forEach(el=>{el.innerHTML=rosterHtml(el.dataset.roster,el.dataset.pick||'')})}
 const others=()=>peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence.host);
@@ -4037,11 +4088,14 @@ function pub(){if(!party||!party.host||!PR)return;lastPub=Date.now();PR.emit('st
 async function createParty(){if(!ROOM){pm.err=STANDALONE?'Live sync is not available right now. Check your internet connection.':'Parties are not available in this view. Open the game on claude.ai while signed in.';renderParty();return}
  pm.busy=true;pm.err='';renderParty();const code=code4();
  try{PR=await ROOM.join('p-'+code);await PR.emit('state',{s:'home'})}catch(e){pm.busy=false;PR&&PR.leave&&PR.leave().catch(()=>{});PR=null;pm.err=e&&e.code==='not_permitted'?'Only the game\'s owner or an editor can host a party. You can still join one.':'Could not start a party. Check your connection and try again.';renderParty();return}
- party={code,host:true};pm.busy=false;pm.view='host';
- PR.presence({host:true,nick:'Host'}).catch(()=>{});
- PR.onPeers(ch=>{peers=[...ch.peers];if(ch.joined.length)pub();renderParty();updPartyBtn();updRosters();if(S.screen==='verdict'&&judgePoints())return;if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
+ party={code,host:true,role:S.hrole||null,seen:{}};pm.busy=false;pm.view='host';
+ PR.presence({host:true,nick:'Host',...(party.role?{role:party.role}:{})}).catch(()=>{});
+ PR.onPeers(ch=>{peers=[...ch.peers];if(ch.joined.length)pub();roleToasts();if(S.screen==='lobby'){render();renderParty();updPartyBtn();return}renderParty();updPartyBtn();updRosters();if(S.screen==='verdict'&&judgePoints())return;if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
  clearInterval(pubTimer);pubTimer=setInterval(pub,2500);pub();renderParty();updPartyBtn()}
 
+function roleToasts(){if(!party||!party.host)return;const seen=party.seen||(party.seen={});const msgs=[];
+ others().forEach(p=>{const r=pstr(p.presence.role,10),was=seen[p.peer];seen[p.peer]=r;if(r&&r!==was&&!LIVE.includes(S.screen)){const n=pstr(p.presence.nick,20)||'Someone';msgs.push(r==='aud'?(was?`${n} moved to the Audience`:`${n} joined the Audience`):`${n} joined ${S.screen==='lobby'?lobbyLabel(r):roleName(r,hostF())}`)}});
+ if(msgs.length)toast(msgs.slice(-2).join(' · '))}
 async function joinParty(){const code=pm.code.trim().toLowerCase().replace(/[^a-z0-9]/g,''),nick=pm.nick.trim().slice(0,20);
  if(code.length!==4){pm.err='Party codes are 4 characters.';renderParty();return}if(!nick){pm.err='Type a nickname so others know who you are.';renderParty();return}
  if(!ROOM){pm.err=STANDALONE?'Live sync is not available right now. Check your internet connection.':'Parties are not available in this view. Open the game on claude.ai while signed in, from a link the host shared with you.';renderParty();return}
@@ -4051,7 +4105,7 @@ async function joinParty(){const code=pm.code.trim().toLowerCase().replace(/[^a-
  try{localStorage.setItem('dt-nick',nick)}catch(e){}
  PR.presence({nick}).catch(()=>{});
  PR.on('state',m=>{if(!m||!m.data||typeof m.data!=='object')return;FS=m.data;
-  if(!party.role&&LIVE.includes(FS.s)){party.role='aud';party.late=true;PR.presence({role:'aud'}).catch(()=>{})}
+  if(!party.role){party.role='aud';party.late=LIVE.includes(FS.s);PR.presence({role:'aud'}).catch(()=>{})}
   else if(party.role==='aud'&&party.next&&!LIVE.includes(FS.s)){const P=courtPros(FS)||'red';party.role=party.next==='pros'?P:party.next==='def'?other(P):party.next;party.next=null;party.late=false;PR.presence({role:party.role}).catch(()=>{})}const x=FS.t||FS.d;if(x){const l=Number(x.left)||0;if(x.run)fEnd=Date.now()+l*1000;else{fEnd=0;fLeft=l}}render()});
  PR.onPeers(ch=>{peers=[...ch.peers];if(party&&!party.host)render()});
  renderParty();updPartyBtn();render()}
@@ -4139,6 +4193,8 @@ function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>es
   else if(f.s==='cverdict'){const mv=party.vote&&party.vote.id===t.id?party.vote.v:null;const mj=party.jr&&party.jr.id===t.id?party.jr.v:null;body=`<h2 class="ftitle">Is ${esc(cs.defendant.split(',')[0])} guilty?</h2>${t.jv==='g'?`<div class="stamp g">Jury: Guilty</div>${me.role==='judge'?`<p class="muted">You're the judge. You can uphold the jury's guilty verdict or overturn it to not guilty.</p><div class="gv"><button class="g" type="button" data-pact="jrule" data-v="g" aria-pressed="${mj==='g'}">Uphold: Guilty${mj==='g'?' ✓':''}</button><button class="n" type="button" data-pact="jrule" data-v="n" aria-pressed="${mj==='n'}">Overturn: Not guilty${mj==='n'?' ✓':''}</button></div>`:'<p class="muted">The jury says guilty. The judge is deciding whether to uphold it or overturn it.</p>'}`:t.jury?(me.role==='jury'?`<p class="muted">You're on the jury. Cast your vote:</p><div class="gv"><button class="g" type="button" data-pact="vote" data-v="g" aria-pressed="${mv==='g'}">Guilty${mv==='g'?' ✓':''}</button><button class="n" type="button" data-pact="vote" data-v="n" aria-pressed="${mv==='n'}">Not guilty${mv==='n'?' ✓':''}</button></div><p class="muted small">You can change your vote until the verdict is read.</p>`:`<p class="muted">The jury is voting${me.role==='judge'?'. If they say guilty, you can overturn it':''}.</p>`):`<p class="muted">The judge is deciding the verdict.</p>`}${caseFile(cs)}`}
   else body=`<div style="text-align:center">${t.ru?`<div class="stamp ${t.ru==='g'?'g':'n'}">${t.ru==='g'?'Guilty':'Not guilty'}</div>`:''}${t.ov?'<p class="muted">The judge overturned the jury\'s guilty verdict.</p>':''}</div>${t.rev?`<div class="truth"><small>What really happened</small><h3>${esc(cs.truth.head)}</h3><p>${esc(cs.truth.story)}</p></div>`:'<p class="muted" style="text-align:center">Waiting for the host to reveal what really happened…</p>'}`;
   break}
+ case'lobby':{const all=[...peers.filter(p=>!p.sameTab).map(p=>[pstr(p.presence.role,10),p.presence.host?'Host':pstr(p.presence.nick,20)||'Someone']),[me.role,me.nick+' (you)']];
+  body=`<h2 class="ftitle">Pre-game lobby</h2><p class="muted">Tap a spot above to join it. The host starts the game when everyone's set.</p><div class="flobby">${RF.map(([k,l,c])=>{const ns=all.filter(x=>x[0]===k).map(x=>x[1]);return`<div class="${c}"><b>${l}</b><span>${ns.length?ns.map(n=>esc(n)).join(', '):'Nobody yet'}</span></div>`}).join('')}</div>`;break}
  case'ctype':case'csetup':body=`<h2 class="ftitle">The host is setting up a court case</h2><p class="muted">Pick your role above while you wait.</p>`;break;
  case'modes':case'cats':case'subs':case'setup':body=`<h2 class="ftitle">The host is setting up a debate</h2><p class="muted">Pick your role above while you wait.</p>`;break;
  default:body=`<h2 class="ftitle">The host is choosing a game</h2><p class="muted">Pick a team or role above. It carries over to every game mode.</p>`}
@@ -4175,11 +4231,12 @@ document.addEventListener('click',e=>{
  case'catgo':saveCfg();go('setup');break;
  case'judge':S.cfg.judge=v;render();break;
  case'look':setLook(v);render();break;
- case'start':{const c=S.cfg;c.red=String(c.red).trim()||'Red team';c.blue=String(c.blue).trim()||'Blue team';saveCfg();
-  S.score={red:0,blue:0};S.log=[];S.round=0;S.turn='red';S.used=[];S.p3=null;
-  if(c.mode==='jeopardy'){S.board=selCats().slice(0,6).map(cat=>({cat,tiles:shuffle(topicsOf(cat)).slice(0,c.rows).map((tp,i)=>({v:(i+1)*100,t:{...tp,cat},done:0}))}));S.screen='board'}
-  else toPick();
-  render();break}
+ case'start':{const c=S.cfg;c.red=String(c.red).trim()||'Red team';c.blue=String(c.blue).trim()||'Blue team';saveCfg();S.lobbyK='debate';go('lobby');break}
+ case'dgo':startDebate();break;
+ case'again':startDebate();break;
+ case'cgo':startCourt();break;
+ case'ljoin':joinSpot(v);break;
+ case'lqr':lobbyQR();break;
  case'tile':{const tl=S.board[b.dataset.c].tiles[b.dataset.r];newDebate(tl.t,{value:tl.v,tile:[+b.dataset.c,+b.dataset.r],first:S.turn});break}
  case'endgame':go('final');break;
  case'pcat':S.pick.cat=v;S.pick.sel=null;S.pick.list=pickList();render();break;
@@ -4204,13 +4261,12 @@ document.addEventListener('click',e=>{
  case'summ':summarize();break;
  case'lock':lock();break;
  case'back':go('debate');break;
- case'again':S.screen='setup';render();$('[data-act=start]')?.click();break;
- // courtroom
+  // courtroom
  case'ctype':S.ctype=v;go('csetup');break;
  case'swaproles':S.pros=other(S.pros);render();break;
  case'cjudge':S.cc.judge=v;render();break;
  case'jury':S.cc.jury=v==='1';if(!S.cc.jury&&party&&party.host&&party.role==='jury'){party.role='aud';PR&&PR.presence({role:'aud'}).catch(()=>{});updPartyBtn()}render();break;
- case'cstart':S.cfg.red=String(S.cfg.red).trim()||'Red team';S.cfg.blue=String(S.cfg.blue).trim()||'Blue team';saveCfg();startCourt();break;
+ case'cstart':S.cfg.red=String(S.cfg.red).trim()||'Red team';S.cfg.blue=String(S.cfg.blue).trim()||'Blue team';saveCfg();S.lobbyK='court';go('lobby');break;
  case'cnext':{const ps=cphases(tr);if(tr.ph>=ps.length-1){tr.run=false;if(listening&&D)D.stop().catch(()=>{});go('cverdict')}else setCPhase(tr.ph+1);break}
  case'object':if(tr.objs[t]>0&&!tr.obj){tr.wasRun=tr.run;if(tr.run){tr.left=Math.max(0,(tr.endAt-Date.now())/1000);tr.run=false}tr.obj={by:t,reason:null};flash('#2f2416','Objection!');beep(1);render()}break;
  case'oreason':tr.obj.reason=v;tr.obj.ai=null;render();if(S.cc.judge==='ai'&&SAMPLE)aiObjection();break;
@@ -4234,8 +4290,8 @@ document.addEventListener('click',e=>{
  }});
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('#fs').addEventListener('click',()=>{const el=document.documentElement;try{const p=document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}});
-$('#brand').addEventListener('click',()=>{if(S.screen==='home')return;if(['modes','cats','subs','setup','ctype','csetup','final','cfinal'].includes(S.screen))go('home');else $('#newg').click()});
-$('#newg').addEventListener('click',()=>{const n=$('#newg');if(['modes','cats','subs','setup','ctype','csetup','final','cfinal'].includes(S.screen)){go('home');return}if(n.dataset.sure){delete n.dataset.sure;n.textContent='Home';if(listening&&D)D.stop().catch(()=>{});S={...fresh(),cfg:S.cfg,cc:S.cc};render()}else{n.dataset.sure=1;n.textContent='Tap again to leave';setTimeout(()=>{delete n.dataset.sure;n.textContent='Home'},3000)}});
+$('#brand').addEventListener('click',()=>{if(S.screen==='home')return;if(['modes','cats','subs','setup','ctype','csetup','lobby','final','cfinal'].includes(S.screen))go('home');else $('#newg').click()});
+$('#newg').addEventListener('click',()=>{const n=$('#newg');if(['modes','cats','subs','setup','ctype','csetup','lobby','final','cfinal'].includes(S.screen)){go('home');return}if(n.dataset.sure){delete n.dataset.sure;n.textContent='Home';if(listening&&D)D.stop().catch(()=>{});S={...fresh(),cfg:S.cfg,cc:S.cc};render()}else{n.dataset.sure=1;n.textContent='Tap again to leave';setTimeout(()=>{delete n.dataset.sure;n.textContent='Home'},3000)}});
 $('#partyBtn').addEventListener('click',()=>{pm.open=true;if(!party)pm.view='menu';pm.err='';if(!pm.nick){try{pm.nick=localStorage.getItem('dt-nick')||''}catch(e){}}renderParty()});
 $('#lookSel').addEventListener('change',e=>{setLook(e.target.value);if(S.screen==='setup')render()});
 setLook(look);
