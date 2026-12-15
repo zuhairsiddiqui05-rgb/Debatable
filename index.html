@@ -330,8 +330,10 @@ button.chip{cursor:pointer}
 .froles button:disabled{opacity:.35}
 .fjudge{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.fjudge>div{border-radius:16px;padding:12px;display:grid;gap:8px;justify-items:center}.fjudge .red{background:var(--redl)}.fjudge .blue{background:var(--bluel)}
 
-.tcard.pros{background:var(--pros);color:#fff}.tcard.def{background:var(--def);color:#fff}.tcard.pros .role,.tcard.def .role{color:#fff;font-weight:800;font-size:20px}.tcard.pros .muted,.tcard.def .muted,.tcard.pros .lab,.tcard.def .lab{color:rgba(255,255,255,.8)}.tcard.pros .chip,.tcard.def .chip{color:var(--ink)}
+.tcard.pros{background:var(--pros);color:#fff}.tcard.def{background:var(--def);color:#fff}.tcard.pros .role{color:var(--pros);font-size:16px}.tcard.def .role{color:var(--def);font-size:16px}.tcard.pros .muted,.tcard.def .muted,.tcard.pros .lab,.tcard.def .lab{color:rgba(255,255,255,.8)}.tcard.pros .chip,.tcard.def .chip{color:var(--ink)}
 .pill.cp,.fscore .cp{background:var(--pros)!important;color:#fff!important}.pill.cd,.fscore .cd{background:var(--def)!important;color:#fff!important}
+.fjudge .step{flex-wrap:nowrap;gap:6px;justify-content:center}.fjudge .step b{font-size:40px;min-width:1.4ch;padding:0}.fjudge .step button{width:42px;height:42px;background:#fff}
+.tcard .role{justify-self:start}
 </style>
 </head>
 <body>
@@ -3580,7 +3582,7 @@ async function createParty(){if(!ROOM){pm.err=STANDALONE?'Live sync is not avail
  pm.busy=true;pm.err='';renderParty();const code=code4();
  try{PR=await ROOM.join('p-'+code);await PR.emit('state',{s:'home'})}catch(e){pm.busy=false;PR&&PR.leave&&PR.leave().catch(()=>{});PR=null;pm.err=e&&e.code==='not_permitted'?'Only the game\'s owner or an editor can host a party. You can still join one.':'Could not start a party. Check your connection and try again.';renderParty();return}
  party={code,host:true};pm.busy=false;pm.view='host';
- PR.presence({host:true}).catch(()=>{});
+ PR.presence({host:true,nick:'Host'}).catch(()=>{});
  PR.onPeers(ch=>{peers=[...ch.peers];if(ch.joined.length)pub();renderParty();updPartyBtn();updRosters();if(S.screen==='verdict'&&judgePoints())return;if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
  clearInterval(pubTimer);pubTimer=setInterval(pub,2500);pub();renderParty();updPartyBtn()}
 
