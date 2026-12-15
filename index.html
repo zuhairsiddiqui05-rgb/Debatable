@@ -356,6 +356,7 @@ button.chip{cursor:pointer}
 .cmode+.seg{vertical-align:top}
 @media (max-width:560px){.cmode+.seg{margin:10px 0 0 0!important;display:flex;width:max-content}}
 .qbar .prog{justify-content:center;margin-top:12px}
+.froles.court.hostroles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));max-width:980px;margin-top:6px}.froles.court.hostroles .raud{grid-column:auto;min-height:64px}
 </style>
 </head>
 <body>
@@ -3793,6 +3794,7 @@ function vCsetup(){const c=S.cc,P=S.pros,Df=other(P);return`<div class="wrap">${
   <button class="vs" data-act="swaproles" type="button" title="Swap the players on each side" aria-label="Swap the players on prosecution and defense" style="padding:0">⇄</button>
   <div class="tcard def"><span class="role">Defense</span><div class="roster" data-roster="${Df}">${rosterHtml(Df)}</div><p class="small muted" style="margin:0">Shows the defendant is not guilty.</p></div>
  </section>
+ ${party&&party.host?(()=>{const hf=hostF();return`<section class="sec" style="padding-bottom:0"><h2>You play as</h2><p class="note" style="margin-top:0">You're hosting on this screen. Pick your own role too. It stays locked for the whole game.</p><div class="froles court hostroles" role="group" aria-label="Your role">${rolesFor(hf).map(([k,l,c])=>`<button type="button" class="${c}" data-pact="role" data-v="${k}" aria-pressed="${party.role===k}">${l}${party.role===k?' ✓':''}</button>`).join('')}</div></section>`})():`<p class="note" style="margin:14px 0 0">Playing with phones? Tap <b>Join / create a party</b> at the top. As the host you can also play as Prosecution, Defense, Judge or Juror.</p>`}
  <section class="sec"><h2>Game mode</h2>
   <div class="seg cmode"><button type="button" data-act="cmatch" data-v="bo" aria-pressed="${c.match!=='quick'}">Best of</button><button type="button" data-act="cmatch" data-v="quick" aria-pressed="${c.match==='quick'}">Quick Match</button></div>
   ${c.match!=='quick'?`<div class="seg" style="margin-left:10px" role="group" aria-label="Number of trials">${[3,5,7].map(n=>`<button type="button" data-act="cbo" data-v="${n}" aria-pressed="${+c.bo===n}">${n} trials</button>`).join('')}</div>`:''}
@@ -4207,7 +4209,7 @@ document.addEventListener('click',e=>{
  case'ctype':S.ctype=v;go('csetup');break;
  case'swaproles':S.pros=other(S.pros);render();break;
  case'cjudge':S.cc.judge=v;render();break;
- case'jury':S.cc.jury=v==='1';render();break;
+ case'jury':S.cc.jury=v==='1';if(!S.cc.jury&&party&&party.host&&party.role==='jury'){party.role='aud';PR&&PR.presence({role:'aud'}).catch(()=>{});updPartyBtn()}render();break;
  case'cstart':S.cfg.red=String(S.cfg.red).trim()||'Red team';S.cfg.blue=String(S.cfg.blue).trim()||'Blue team';saveCfg();startCourt();break;
  case'cnext':{const ps=cphases(tr);if(tr.ph>=ps.length-1){tr.run=false;if(listening&&D)D.stop().catch(()=>{});go('cverdict')}else setCPhase(tr.ph+1);break}
  case'object':if(tr.objs[t]>0&&!tr.obj){tr.wasRun=tr.run;if(tr.run){tr.left=Math.max(0,(tr.endAt-Date.now())/1000);tr.run=false}tr.obj={by:t,reason:null};flash('#2f2416','Objection!');beep(1);render()}break;
