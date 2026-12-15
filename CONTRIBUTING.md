@@ -1,0 +1,109 @@
+# Working on Debatable
+
+This is the guide for anyone helping build the game. Read the [README](README.md) first for how the game plays.
+
+## The short version
+
+1. Edit files in `src/` or `topics/`. Never edit `index.html` by hand.
+2. Run `python3 src/build.py`. It rebuilds `index.html`.
+3. Open `index.html` in a browser and try your change.
+4. Commit on a new branch and open a pull request to `main`.
+5. Zuhair reviews it. Once it's merged, GitHub Pages puts it live at https://zuhairsiddiqui05-rgb.github.io/Debatable/ in a minute or two.
+
+Keep each feature in **its own pull request**, so it can be reviewed and merged on its own. Add a screenshot or two to the PR (or to `preview/`) so the change can be checked without running it.
+
+You only need Python 3 to build. There's no npm, no install step, and no server. The finished site is one static HTML file.
+
+## Where things live
+
+| File | What's in it |
+| --- | --- |
+| `src/head.html` | The page head and main CSS |
+| `src/extra.css` | More CSS (lobby, courtroom, the 4 switchable looks) |
+| `src/app.js` | The whole game: screens, modes, timers, scoring, settings |
+| `src/cases.js` | All Courtroom cases |
+| `src/party.js` | Parties: the lobby, roles, phones following the host |
+| `src/mqroom.js` | Live sync between the host and phones (see below) |
+| `src/vendor/` | Libraries copied in so the site works offline: a QR code maker and MQTT.js |
+| `src/build.py` | Glues everything into `index.html` |
+| `topics/topic-bank.js` | Every debate topic, grouped by category |
+| `preview/` | Review screenshots |
+
+Useful spots in `src/app.js`:
+
+- `DEFCFG` (near the top) holds the debate defaults: 60s research, 60s openings, 5 minute open round, 2 interruptions.
+- `DEFCC` holds the Courtroom defaults: 120s case review, 60s openings, 4 minutes each to build the case, 2 objections, Best of 3.
+- `MODES` holds the mode names and descriptions.
+- `SUBS` lists the subsections for Anime, Popular Video Games and Superheroes.
+
+`build.py` makes two versions of the game. The one that matters for the website is `index.html` at the repo root. It also writes `build/claude-artifact.html`, a version that runs inside claude.ai with an AI judge option. That one is ignored by git, so you can skip it.
+
+## How phones sync
+
+There's no backend. The host's screen and the phones talk through free public MQTT brokers (HiveMQ, with EMQX as a backup) over a secure websocket, in `src/mqroom.js`. A party is a 4-letter code. The host sends the full game state every few seconds and phones redraw from it. Phones send their name and chosen role back.
+
+Things to know:
+
+- It needs internet, and anyone who guesses a party code could listen in. That's fine for a party game, but don't send anything private through it.
+- **Sync on real phones hasn't been fully tested yet.** It was tested with a fake broker. If you can, try a real game with 2 or 3 phones and report what breaks.
+
+## Adding or changing debate topics
+
+Topics live in `topics/topic-bank.js`. Each one looks like this:
+
+```js
+T("Who's better, LeBron or Jordan?", "LeBron", "Jordan"),
+```
+
+That's the question, then Red's side, then Blue's side. For Anime, Video Games and Superheroes, add a fourth part with the subsection, or a list if it fits more than one:
+
+```js
+T("Did Sasuke deserve to be forgiven?", "He deserved it", "He didn't", "Naruto"),
+T("Who would win, Gojo or Shanks?", "Gojo", "Shanks", ["Jujutsu Kaisen", "One Piece"]),
+```
+
+A subsection name must match one in `SUBS` in `src/app.js` exactly. Each subsection should have at least 15 topics.
+
+### Topic rules
+
+These are Zuhair's rules. Please follow them:
+
+- **Both sides must be arguable.** No side that's doomed from the start. If nobody could seriously defend one side, cut the topic.
+- **Neutral wording.** Don't load the question with words that pick a side, like "crime" or "disrespectful".
+- **Phrase it as a plain question**, like "Who's better, LeBron or Jordan?" or "Is medium rare the best way to cook a steak?"
+- **Fair matchups only.** Pick names fans know, including mid-niche ones, and make sure the matchup is close. In anime power matchups, the opponent needs a real counter. For example, Gojo vs Shanks works because Haki can get past Infinity. Without a counter, Infinity just ends the debate.
+- **"Greatest ever" questions only for big shows** like One Piece, Naruto and Attack on Titan.
+- **Sports should include all-time debates**, not only the current season.
+- Mix in some deeper, bigger-picture questions too (for example "Did Sasuke deserve to be forgiven?"), not only "who's better".
+- Topics already in the bank have been reviewed and approved, so don't rewrite them without asking.
+
+## Adding or changing Courtroom cases
+
+Cases live in `src/cases.js`. Each case has a crime type (`homicide`, `robbery` or `laundering`), a title, a charge, a defendant, the story, evidence, witnesses, and the truth that's revealed after the verdict. Copy an existing case as a template.
+
+There are 36 cases now: 12 per crime type, with 6 truly guilty and 6 not guilty in each. Keep that balance when adding more.
+
+### Case rules
+
+- **Balanced.** A case should feel close to 50-50. A 60-40 lean is the most it should have.
+- **No smoking gun.** No single clue should settle the case. Most clues should cut both ways.
+- **Twists are good.** Self-defense, an accident, the wrong person, a crime that never happened.
+- **The truth stays hidden until after the verdict.** Nothing in the story, evidence or witnesses should give it away.
+
+## Rules for how the game behaves
+
+These were decided by Zuhair. Check before changing them:
+
+- The judge splits 5 points per debate between the teams.
+- Single topic and Pick for your opponent are best of three, and end after two if a team leads.
+- Roles lock once a game starts, until the final screen (debates) or the verdict reveal (Courtroom).
+- People who join mid-game land in the Audience, follow along live, and their picked role starts next round or case.
+- In the Courtroom, say Prosecution and Defense, never Red and Blue. Colors: brown for Prosecution, dark grey for Defense, black for the Judge.
+- The public site has a human judge only. There's no AI judge or mic there, and it should stay free with no accounts.
+- Keep the look light and clean.
+
+## Ideas and open questions
+
+- Real-phone sync needs a proper test.
+- There are 4 switchable looks (Clean, Broadcast, Playful, Minimal). None has been picked as the default yet.
+- Some smaller details were guesses that haven't been confirmed, like Jeopardy using 3 tiles per category.
