@@ -3448,7 +3448,7 @@ const subSel=c=>((S.cfg.subs||{})[c]||[]).filter(x=>(SUBS[c]||[]).includes(x));
 const topicsOf=c=>{const sel=subSel(c);return sel.length?BANK[c].filter(t=>t.s&&t.s.some(x=>sel.includes(x))):BANK[c]};
 const subCount=(c,x)=>BANK[c].filter(t=>t.s&&t.s.includes(x)).length;
 const ALL=CATS.flatMap(c=>BANK[c].map(t=>({...t,cat:c})));
-const MODES={jeopardy:['Jeopardy','A board of categories. Teams take turns picking tiles, and the winner of each debate banks the tile\'s points.'],single:['Single topic','Three debates, one topic at a time. Pick each from the bank, shuffle, or write your own.'],pick:['Pick for your opponent','Three debates. Each team picks a topic and side for the other. The team that\'s behind picks the third.']};
+const MODES={jeopardy:['Jeopardy','A board of categories. Teams take turns picking tiles, and the winner of each debate banks the tile\'s points.'],single:['Single topic','Best of three debates. If a team leads after two, they win. A tie means a third. Pick each topic from the bank, shuffle, or write your own.'],pick:['Pick for your opponent','Each team picks a topic and side for the other. If a team leads after two debates, they win. A tie means a third, and a coin flip decides who picks it.']};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const other=t=>t==='red'?'blue':'red';
 const DEFCFG={red:'Red team',blue:'Blue team',mode:'jeopardy',research:60,opening:60,open:5,ints:2,judge:'human',rows:3,cap:5,cats:null,subs:{}};
@@ -3462,6 +3462,7 @@ const name=t=>S.cfg[t]||(t==='red'?'Red team':'Blue team');
 const TOTAL=3;
 const multi=()=>S.cfg.mode!=='jeopardy';
 const capNow=()=>+S.cfg.cap||5;
+const fitCap=(r,b,cap)=>{r=Math.max(0,Math.min(cap,r));b=Math.max(0,Math.min(cap-r,b));return[r,b]};
 const picker=()=>S.round===0?'red':S.round===1?'blue':(S.score.red<S.score.blue?'red':S.score.blue<S.score.red?'blue':(S.p3||(S.p3=Math.random()<.5?'red':'blue')));
 const LOOKS=[['clean','Clean','Soft cards, rounded, light',['#fff1f1','#fff','#eef3ff']],['broadcast','Broadcast','Bold TV scoreboard',['#e5484d','#1a1f33','#3e63dd']],['playful','Playful','Bubbly and colorful',['#ffc7d3','#6c5ce7','#bfe0ff']],['minimal','Minimal','White, thin lines, quiet',['#fff','#e5484d','#3e63dd']]];
 let look='clean';try{look=localStorage.getItem('dt-look')||'clean'}catch(e){}
@@ -3531,7 +3532,7 @@ function go(s){S.screen=s;render()}
 function glow(){if(!glowQ.size)return;const ks=[...glowQ];glowQ.clear();
  requestAnimationFrame(()=>requestAnimationFrame(()=>ks.forEach(k=>document.querySelectorAll(`[data-g="${k}"]`).forEach(el=>{el.classList.add('gain');clearTimeout(el._g);el._g=setTimeout(()=>el.classList.remove('gain'),1000)}))))}
 const fmt=n=>Number.isInteger(n)?n:n.toFixed(1);
-const roundProg=()=>multi()?`<div class="prog">Topic ${Math.min(S.round+1,TOTAL)} of ${TOTAL} ${Array.from({length:TOTAL},(_,i)=>`<i class="${i<=S.round?'on':''}"></i>`).join('')}</div>`:'';
+const roundProg=()=>multi()?`<div class="prog">${S.round>=2?'Tiebreaker topic':`Topic ${S.round+1}, best of ${TOTAL}`} ${Array.from({length:TOTAL},(_,i)=>`<i class="${i<=S.round?'on':''}"></i>`).join('')}</div>`:'';
 const back=(to,label='Back')=>`<button class="back" data-act="goto" data-v="${to}" type="button">← ${label}</button>`;
 const GAVEL=`<svg viewBox="0 0 220 170" aria-hidden="true"><ellipse cx="110" cy="152" rx="92" ry="12" fill="#e4d6bb"/><rect x="40" y="128" width="140" height="22" rx="6" fill="#8a6239"/><rect x="40" y="128" width="140" height="7" rx="3" fill="#a87b4c"/><g transform="rotate(-32 110 80)"><rect x="104" y="40" width="14" height="110" rx="7" fill="#6e4a28"/><rect x="62" y="18" width="98" height="44" rx="10" fill="#7a5130"/><rect x="62" y="18" width="98" height="12" rx="6" fill="#9b6c42"/><rect x="56" y="22" width="10" height="36" rx="4" fill="#c9a067"/><rect x="156" y="22" width="10" height="36" rx="4" fill="#c9a067"/></g></svg>`;
 const PODIUMS=`<svg viewBox="0 0 240 150" aria-hidden="true"><rect x="20" y="60" width="80" height="80" rx="10" fill="#e5484d"/><rect x="20" y="60" width="80" height="14" rx="7" fill="#ff8a8d"/><rect x="140" y="60" width="80" height="80" rx="10" fill="#3e63dd"/><rect x="140" y="60" width="80" height="14" rx="7" fill="#7f9bff"/><circle cx="60" cy="34" r="16" fill="#1a1f33"/><circle cx="180" cy="34" r="16" fill="#1a1f33"/><rect x="104" y="96" width="32" height="6" rx="3" fill="#1a1f33" opacity=".35"/></svg>`;
@@ -3573,10 +3574,10 @@ function vSetup(){const c=S.cfg;return`<div class="wrap">${back('cats')}
   <label>Open round (minutes)<input type="number" id="o-open" data-cfg="open" min="1" max="30" value="${c.open}"></label>
   <label>Interruptions per team<input type="number" id="o-ints" data-cfg="ints" min="0" max="10" value="${c.ints}"></label>
   ${c.mode==='jeopardy'?`<label>Tiles per category<select id="o-rows" data-cfg="rows">${[1,2,3,4].map(n=>`<option ${n==c.rows?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
-  <label>Max judge points per team, per topic<input type="number" id="o-cap" data-cfg="cap" min="1" max="100" value="${c.cap}"></label>
+  <label>Judge points per topic (split between both teams)<input type="number" id="o-cap" data-cfg="cap" min="1" max="100" value="${c.cap}"></label>
  </div></section>
  <section class="sec" style="padding-top:0"><h2>Judge</h2>
-  ${STANDALONE?'<p class="note" style="margin:0">A person judges: they score both teams after each debate and can give +1 bonus points during it.</p>':`<div class="seg"><button type="button" data-act="judge" data-v="human" aria-pressed="${c.judge==='human'}">Human judge</button><button type="button" data-act="judge" data-v="ai" aria-pressed="${c.judge==='ai'}">AI judge</button></div>
+  ${STANDALONE?'<p class="note" style="margin:0">A person judges: they score both teams after each debate and can give +1 bonus points during it. Bonuses count toward the points for that topic.</p>':`<div class="seg"><button type="button" data-act="judge" data-v="human" aria-pressed="${c.judge==='human'}">Human judge</button><button type="button" data-act="judge" data-v="ai" aria-pressed="${c.judge==='ai'}">AI judge</button></div>
   <p class="note">${c.judge==='ai'?'The AI judge listens through this device\'s microphone, keeps a live transcript, then scores both teams with reasons. The mic works in Chrome, Edge or the Claude desktop app. You can adjust its scores before locking them in.':'A person scores both teams after each debate and can give +1 bonus points during it.'}</p>`}
  </section>
  <section class="sec" style="padding-top:0"><h2>Look</h2><div class="lookpick">${LOOKS.map(([k,n,d,cc])=>`<button type="button" data-act="look" data-v="${k}" aria-pressed="${look===k}"><i>${cc.map(x=>`<b style="background:${x}"></b>`).join('')}</i><b>${n}</b><span class="muted small">${d}</span></button>`).join('')}</div></section>
@@ -3613,12 +3614,12 @@ function half(t){const d=S.debate,p=curPh(),live=speaker()===t&&p.k!=='prep'&&p.
  ${live?`<span class="badge">${isOpen?'Has the floor':'Speaking'}</span>`:''}
  <div class="foot">
   <div class="row" style="justify-content:space-between"><span class="lab">Interruptions left</span><span class="dots">${Array.from({length:+S.cfg.ints},(_,i)=>`<i class="${i<d.ints[t]?'on':''}"></i>`).join('')}</span></div>
-  ${isOpen?`<button class="int" data-act="int" data-t="${t}" type="button" ${d.ints[t]?'':'disabled'}>Interrupt</button>${d.floor!==t?`<button data-act="floor" data-t="${t}" type="button">Give ${esc(name(t))} the floor</button>`:''}`:''}
+  ${isOpen?`<button class="int" data-act="int" data-t="${t}" type="button" ${d.ints[t]&&d.floor!==t?'':'disabled'} ${d.floor===t?'title="You already have the floor"':''}>Interrupt</button>${d.floor!==t?`<button data-act="floor" data-t="${t}" type="button">Give ${esc(name(t))} the floor</button>`:''}`:''}
   ${S.cfg.judge==='human'&&p.k!=='prep'?`<div class="bon">Judge bonus <span class="row" style="gap:6px;background:none;padding:0"><button data-act="bonus" data-t="${t}" data-v="-1" type="button" aria-label="Remove bonus point">−</button><span data-g="bonus-${t}">${d.bonus[t]}</span><button data-act="bonus" data-t="${t}" data-v="1" type="button" aria-label="Add bonus point">+1</button></span></div>`:''}
  </div></section>`}
 
 function vDebate(){const d=S.debate,ps=phases(d),p=ps[d.ph],ai=S.cfg.judge==='ai',sp=speaker();
- const sub=S.cfg.mode==='jeopardy'?`${esc(d.topic.cat)} · ${d.value} points`:`Topic ${S.round+1} of ${TOTAL} · ${esc(d.topic.cat||'Custom')}${d.picked?` · picked by ${esc(name(d.picked))}`:''}`;
+ const sub=S.cfg.mode==='jeopardy'?`${esc(d.topic.cat)} · ${d.value} points`:`${S.round>=2?'Tiebreaker':`Topic ${S.round+1}`} · ${esc(d.topic.cat||'Custom')}${d.picked?` · picked by ${esc(name(d.picked))}`:''}`;
  const whoTxt=p.k==='prep'?'Name your speakers':p.k==='research'?'Both teams research':esc(name(sp));
  const nx=d.ph===ps.length-1?'End debate and judge':'Next: '+ps[d.ph+1].name+(ps[d.ph+1].who&&ps[d.ph+1].who!=='floor'?', '+esc(name(ps[d.ph+1].who)):'');
  return`<div class="qbar"><small>${sub}</small><h2>${esc(d.topic.q)}</h2></div>
@@ -3641,17 +3642,17 @@ const micLabel=()=>{const ai=S.screen==='trial'?S.cc.judge==='ai':S.cfg.judge===
 function txHtml(){const d=timer();if(!d||!d.tx.length)return`<p class="ev">Nothing heard yet. Turn on the mic and speeches appear here, labeled by team.</p>`;
  return d.tx.slice(-40).map(l=>l.ev?`<p class="ev">${esc(l.x)}</p>`:`<p><b class="${l.t==='red'?'r':'b'}">${esc(name(l.t))}:</b> ${esc(l.x)}</p>`).join('')}
 
-function vVerdict(){const d=S.debate,v=S.verdict,ai=S.cfg.judge==='ai',cap=capNow();
+function vVerdict(){const d=S.debate,v=S.verdict,ai=S.cfg.judge==='ai',cap=capNow(),used=Math.max(0,v.red+d.bonus.red)+Math.max(0,v.blue+d.bonus.blue),full=used>=cap;
  const col=t=>`<div class="${t}"><div class="tn">${esc(name(t))}</div><div class="muted small">${esc(stance(d,t))}</div>
-  <div class="step"><button data-act="vs" data-t="${t}" data-v="-1" type="button" aria-label="Lower score">−</button><b data-g="v-${t}">${v[t]}</b><button data-act="vs" data-t="${t}" data-v="1" type="button" aria-label="Raise score">+</button><span class="muted small">out of ${cap}${d.bonus[t]?`, ${d.bonus[t]>0?'+':''}${d.bonus[t]} bonus`:''}</span></div>
+  <div class="step"><button data-act="vs" data-t="${t}" data-v="-1" type="button" aria-label="Lower score">−</button><b data-g="v-${t}">${v[t]}</b><button data-act="vs" data-t="${t}" data-v="1" type="button" aria-label="Raise score" ${full?'disabled':''}>+</button><span class="muted small">${d.bonus[t]?`, ${d.bonus[t]>0?'+':''}${d.bonus[t]} bonus`:''}</span></div>
   ${v.why&&v.why[t]?`<div class="why">${esc(v.why[t])}</div>`:''}</div>`;
  return`<div class="wrap" style="padding-block:28px 48px">${roundProg()}<p class="muted" style="margin:14px 0 6px;font-weight:700">Verdict</p><h2 style="font-size:clamp(24px,3.4vw,36px)">${esc(d.topic.q)}</h2>
- <p style="margin:12px 0 0"><span class="cap">The judge can give at most ${cap} points per team</span></p>
+ <p style="margin:12px 0 0"><span class="cap">The judge has ${cap} points to split between both teams · ${Math.max(0,cap-used)} left</span></p>
  ${ai?`<div style="display:grid;gap:10px;margin-top:16px">${SAMPLE?`<button class="pri" data-act="aijudge" type="button" ${v.busy?'disabled':''} style="justify-self:start">${v.busy?'The AI judge is deciding…':v.why?'Ask the AI judge again':'Ask the AI judge for a verdict'}</button>`:`<p class="muted" style="margin:0">The AI judge isn't available here, so score this one by hand.</p>`}
  ${v.err?`<p style="color:var(--redt);margin:0">${esc(v.err)}</p>`:''}${v.sum?`<div class="card">${esc(v.sum)}</div>`:''}<p class="muted small" style="margin:0">${d.tx.filter(l=>!l.ev).length} transcript lines heard.</p></div>`:''}
  <div class="vgrid">${col('red')}${col('blue')}</div>
  ${sumHtml(v.sx)}${!ai&&SAMPLE&&!v.sx?`<div style="display:grid;gap:8px;margin-bottom:18px"><button data-act="summ" type="button" ${v.sbusy?'disabled':''} style="justify-self:start">${v.sbusy?'Writing the summary…':'Summarize each side'}</button>${v.serr?`<p style="color:var(--redt);margin:0">${esc(v.serr)}</p>`:''}</div>`:''}
- <p class="muted">${S.cfg.mode==='jeopardy'?`The higher score wins the tile's ${d.value} points. A tie splits them.`:`Both teams add their score to the game total${d.bonus.red||d.bonus.blue?`, bonuses included, up to ${cap} per team`:''}.`}</p>
+ <p class="muted">${S.cfg.mode==='jeopardy'?`The higher score wins the tile's ${d.value} points. A tie splits them.`:`Both teams add their score to the game total${d.bonus.red||d.bonus.blue?', bonuses included':''}.${S.round===1?' If a team leads after this debate, they win the game.':''}`}</p>
  <div class="row"><button class="pri go" data-act="lock" type="button">Lock in scores</button><button data-act="back" type="button">Back to the debate</button></div></div>`}
 
 function sumHtml(sx){if(!sx)return'';const c=t=>{const o=sx[t]||{};return`<div class="${t}"><h3>${esc(name(t))}: key points</h3><ul>${(o.points||[]).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Nothing clear was said.</li>'}</ul>${o.arc?`<p>${esc(o.arc)}</p>`:''}</div>`};return`<h3 style="font-size:20px;margin:4px 0 12px">Debate summary</h3><div class="sumx">${c('red')}${c('blue')}</div>`}
@@ -3770,13 +3771,13 @@ function flash(t,txt){const f=$('#flash');f.innerHTML=`<div style="background:${
 
 /* ---------- scoring ---------- */
 function lock(){const d=S.debate,v=S.verdict,cap=capNow();
- let r=Math.max(0,Math.min(cap,v.red+d.bonus.red)),b=Math.max(0,Math.min(cap,v.blue+d.bonus.blue));
+ let [r,b]=fitCap(v.red+d.bonus.red,v.blue+d.bonus.blue,cap);
  const w=r===b?'tie':r>b?'red':'blue';let g;
  if(S.cfg.mode==='jeopardy'){g=w==='tie'?d.value/2:d.value;if(w==='tie'){S.score.red+=g;S.score.blue+=g;glowQ.add('score-red');glowQ.add('score-blue')}else{S.score[w]+=g;glowQ.add('score-'+w)}const tl=S.board[d.tile[0]].tiles[d.tile[1]];tl.done=1;tl.win=w;S.turn=w==='tie'?other(S.turn):w}
  else{S.score.red+=r;S.score.blue+=b;if(r>0)glowQ.add('score-red');if(b>0)glowQ.add('score-blue');g=w==='blue'?b:r}
  S.log.push({q:d.topic.q,r,b,w,g,sx:v.sx||null});S.round++;S.debate=null;
  if(S.cfg.mode==='jeopardy')S.screen=S.board.every(c=>c.tiles.every(t=>t.done))?'final':'board';
- else if(S.round<TOTAL)toPick();
+ else if(S.round<TOTAL&&!(S.round>=2&&S.score.red!==S.score.blue))toPick();
  else S.screen='final';
  if(S.screen==='final')beep(2);render()}
 function rule(g){const tr=S.trial;tr.ruling=g;const win=g==='g'?tr.pros:other(tr.pros);S.score[win]+=1;glowQ.add('score-'+win);beep(2);go('creveal')}
@@ -3814,9 +3815,9 @@ ${txText(d)||'(no transcript was captured)'}
 
 Host's notes: ${d.notes||'(none)'}
 
-Score each team from 0 to ${cap} (whole numbers) on argument strength, evidence and examples, rebuttal of the other side, and clarity and confidence. If one side said almost nothing, score it low. Avoid ties unless truly even. Reply with JSON only: {"red":{"score":int,"reason":"one or two sentences"},"blue":{"score":int,"reason":"one or two sentences"},"summary":"one sentence naming the winner and the deciding moment","sides":{"red":{"points":["3 to 5 short bullet points: the most important arguments red made"],"arc":"one or two sentences on where red took their argument over the debate and how they answered blue"},"blue":{"points":["..."],"arc":"..."}}}`;
+Split at most ${cap} points between the two teams (whole numbers, red score plus blue score must not be more than ${cap}) on argument strength, evidence and examples, rebuttal of the other side, and clarity and confidence. If one side said almost nothing, score it low. Avoid ties unless truly even. Reply with JSON only: {"red":{"score":int,"reason":"one or two sentences"},"blue":{"score":int,"reason":"one or two sentences"},"summary":"one sentence naming the winner and the deciding moment","sides":{"red":{"points":["3 to 5 short bullet points: the most important arguments red made"],"arc":"one or two sentences on where red took their argument over the debate and how they answered blue"},"blue":{"points":["..."],"arc":"..."}}}`;
  try{const j=await SAMPLE.json(prompt,{modelTier:'default'});const cl=x=>Math.max(0,Math.min(cap,Math.round(Number(x)||0)));
-  v.red=cl(j.red&&j.red.score);v.blue=cl(j.blue&&j.blue.score);v.why={red:String(j.red&&j.red.reason||''),blue:String(j.blue&&j.blue.reason||'')};v.sum=String(j.summary||'');v.sx=cleanSx(j.sides);
+  [v.red,v.blue]=fitCap(cl(j.red&&j.red.score),cl(j.blue&&j.blue.score),cap);v.why={red:String(j.red&&j.red.reason||''),blue:String(j.blue&&j.blue.reason||'')};v.sum=String(j.summary||'');v.sx=cleanSx(j.sides);
   if(v.red>0)glowQ.add('v-red');if(v.blue>0)glowQ.add('v-blue')}
  catch(e){v.err=aiErr(e)}
  v.busy=0;if(S.screen==='verdict')render()}
@@ -3951,7 +3952,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pact]');if
   if(party.role==='aud'&&FS&&LIVE.includes(FS.s)){const P=courtPros(FS);party.next=v==='aud'?null:P&&(v==='red'||v==='blue')?(v===P?'pros':'def'):v;party.nextAt=roundId(FS)}else{party.role=v;party.next=null;party.late=false;PR&&PR.presence({role:party.role}).catch(()=>{})}render()}
  else if(a==='vote'){if(!party||!FS||!FS.t)return;party.vote={id:FS.t.id,v:b.dataset.v};PR&&PR.presence({vote:party.vote}).catch(()=>{});render()}
  else if(a==='jrule'){if(!party||!FS||!FS.t)return;party.jr={id:FS.t.id,v:b.dataset.v};PR&&PR.presence({jr:party.jr}).catch(()=>{});render()}
- else if(a==='jpt'||a==='jlock'){if(!party||!party.jp||party.role!=='judge')return;const J=party.jp,cap=+(FS&&FS.cap)||5;if(a==='jlock')J.lock=true;else{const t=b.dataset.t,o=J[t];J[t]=Math.max(0,Math.min(cap,o+(+b.dataset.d)));if(J[t]>o)glowQ.add('fv-'+(t==='r'?'red':'blue'))}PR&&PR.presence({jp:{...J}}).catch(()=>{});render()}
+ else if(a==='jpt'||a==='jlock'){if(!party||!party.jp||party.role!=='judge')return;const J=party.jp,cap=+(FS&&FS.cap)||5;if(a==='jlock')J.lock=true;else{const t=b.dataset.t,o=J[t];J[t]=Math.max(0,Math.min(cap-J[t==='r'?'b':'r'],o+(+b.dataset.d)));if(J[t]>o)glowQ.add('fv-'+(t==='r'?'red':'blue'))}PR&&PR.presence({jp:{...J}}).catch(()=>{});render()}
  else if(a==='fleave')leaveParty()});
 document.addEventListener('submit',e=>{if(e.target.id!=='pjoin')return;e.preventDefault();pm.code=$('#pcode').value;pm.nick=$('#pnick').value;joinParty()});
 document.addEventListener('input',e=>{if(e.target.id==='pcode')pm.code=e.target.value;if(e.target.id==='pnick')pm.nick=e.target.value});
@@ -3963,7 +3964,7 @@ const phoneJurors=()=>party&&party.host?others().filter(p=>p.presence.role==='ju
 function judgePhone(){const tr=S.trial;if(!party||!party.host||!tr||tr.jv!=='g')return null;const p=others().find(p=>p.presence.role==='judge'&&p.presence.jr&&p.presence.jr.id===tr.id&&(p.presence.jr.v==='g'||p.presence.jr.v==='n'));return p?p.presence.jr.v:null}
 
 function judgePoints(){const v=S.verdict,d=S.debate;if(!party||!party.host||!v||!d)return false;const p=others().find(p=>p.presence.role==='judge'&&p.presence.jp&&p.presence.jp.k===S.round+':'+d.topic.q);if(!p)return false;const j=p.presence.jp,cap=capNow();
- let ch=false;['red','blue'].forEach((t,i)=>{const n=Math.max(0,Math.min(cap,Math.round(+(i?j.b:j.r)||0)));if(n!==v[t]){if(n>v[t])glowQ.add('v-'+t);v[t]=n;ch=true}});
+ let ch=false;const fc=fitCap(Math.round(+j.r||0),Math.round(+j.b||0),cap);['red','blue'].forEach((t,i)=>{const n=fc[i];if(n!==v[t]){if(n>v[t])glowQ.add('v-'+t);v[t]=n;ch=true}});
  if(j.lock&&p.presence.jp.k!==party.lastLock){party.lastLock=j.k;lock();return true}
  if(ch)render();return false}
 
@@ -3989,7 +3990,7 @@ function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>es
  case'pick':body=`<h2 class="ftitle">${f.pk?nm(f.pk)+' is choosing a topic':'The host is choosing a topic'}</h2><p class="muted">Topic ${Math.min((+f.r||0)+1,3)} of 3.</p>`;break;
  case'debate':case'verdict':{const d=f.d;if(!d)break;body=`<p class="muted small" style="margin:0;font-weight:700">${esc(d.c)}${d.val?' · '+esc(String(d.val))+' points':''}</p><h2 class="ftitle">${esc(d.q)}</h2>
   <div class="fsides">${['red','blue'].map((t,i)=>`<div class="half ${t} ${d.who===t&&f.s==='debate'?'live':''}"><div class="tn">${nm(t)}${myTeam===t?' · your team':''}</div><div class="st" style="font-size:20px">${esc(d.st[i])}</div>${d.sp[i]?`<div class="small">Speaker: <b>${esc(pstr(d.sp[i]))}</b></div>`:''}${d.k==='open'?`<div class="small">Interruptions left: <b>${+d.i[i]||0}</b></div>`:''}</div>`).join('')}</div>
-  ${f.s==='debate'?clock(d):me.role==='judge'&&f.v?(()=>{const k=f.rk+':'+d.q,cap=+f.cap||5;if(!me.jp||me.jp.k!==k)me.jp={k,r:+f.v[0]||0,b:+f.v[1]||0,lock:false};const J=me.jp;return`<div class="fmid"><div class="who">You're the judge. Give points.</div><p class="muted small" style="margin:0">Up to ${cap} points per team.</p><div class="fjudge">${['red','blue'].map((t,i)=>`<div class="${t}"><b>${nm(t)}</b><div class="step"><button type="button" data-pact="jpt" data-t="${i?'b':'r'}" data-d="-1" aria-label="Lower">−</button><b data-g="fv-${t}">${i?J.b:J.r}</b><button type="button" data-pact="jpt" data-t="${i?'b':'r'}" data-d="1" aria-label="Raise" ${(i?J.b:J.r)>=cap?'disabled':''}>+</button></div></div>`).join('')}</div><button class="pri go" type="button" data-pact="jlock" ${J.lock?'disabled':''}>${J.lock?'Points locked in':'Lock in points'}</button></div>`})():`<div class="fmid"><div class="who">The judge is scoring</div>${f.v?`<div class="fscore" style="margin:0"><span class="r">${nm('red')} <b data-g="fv-red">${+f.v[0]||0}</b></span><span class="b">${nm('blue')} <b>${+f.v[1]||0}</b></span></div><p class="muted small">Out of ${+f.cap||5}</p>`:''}</div>`}`;break}
+  ${f.s==='debate'?clock(d):me.role==='judge'&&f.v?(()=>{const k=f.rk+':'+d.q,cap=+f.cap||5;if(!me.jp||me.jp.k!==k)me.jp={k,r:+f.v[0]||0,b:+f.v[1]||0,lock:false};const J=me.jp;return`<div class="fmid"><div class="who">You're the judge. Give points.</div><p class="muted small" style="margin:0">${cap} points to split between both teams · ${Math.max(0,cap-J.r-J.b)} left.</p><div class="fjudge">${['red','blue'].map((t,i)=>`<div class="${t}"><b>${nm(t)}</b><div class="step"><button type="button" data-pact="jpt" data-t="${i?'b':'r'}" data-d="-1" aria-label="Lower">−</button><b data-g="fv-${t}">${i?J.b:J.r}</b><button type="button" data-pact="jpt" data-t="${i?'b':'r'}" data-d="1" aria-label="Raise" ${J.r+J.b>=cap?'disabled':''}>+</button></div></div>`).join('')}</div><button class="pri go" type="button" data-pact="jlock" ${J.lock?'disabled':''}>${J.lock?'Points locked in':'Lock in points'}</button></div>`})():`<div class="fmid"><div class="who">The judge is scoring</div>${f.v?`<div class="fscore" style="margin:0"><span class="r">${nm('red')} <b data-g="fv-red">${+f.v[0]||0}</b></span><span class="b">${nm('blue')} <b>${+f.v[1]||0}</b></span></div><p class="muted small">${+f.cap||5} points to split</p>`:''}</div>`}`;break}
  case'final':{const w=f.sc[0]===f.sc[1]?null:f.sc[0]>f.sc[1]?'red':'blue';body=`<div class="crown" style="color:${w?tcol(w):'var(--ink)'}">${w?nm(w)+' wins':'It\'s a tie'}</div>${(f.w||[]).map(l=>`<div class="loglist" style="margin:6px 0"><div><span>${esc(l[0])}</span><span class="tag ${l[1]==='red'||l[1]==='blue'?l[1]:'tie'}">${l[1]==='tie'?'Tie':nm(l[1])}</span></div></div>`).join('')}`;break}
  case'trial':case'cverdict':case'creveal':{const t=f.t,cs=CASES[t&&t.ci];if(!t||!cs)break;const P=t.pros,Df=other(P);
   const objs=`<div class="fsides">${[P,Df].map(x=>`<div class="half ${x===P?'pros':'def'} ${t.who===x&&f.s==='trial'?'live':''}"><span class="role">${x===P?'Prosecution':'Defense'}</span>${myTeam===x?'<div class="tn">Your side</div>':''}<div class="small">Objections left: <b>${+t.o[x==='red'?0:1]||0}</b></div></div>`).join('')}</div>`;
@@ -4047,17 +4048,17 @@ document.addEventListener('click',e=>{
  case'assign':{const pk=picker(),tg=other(pk);newDebate(S.pick.sel,{side:{[tg]:v,[pk]:v==='a'?'b':'a'},picked:pk,first:tg});break}
  case'swap':d.side={red:d.side.blue,blue:d.side.red};render();break;
  case'swapfirst':d.first=other(d.first);d.floor=d.first;render();break;
- case'next':{if(d.ph>=phases(d).length-1){d.run=false;if(listening&&D)D.stop().catch(()=>{});const h=Math.round(capNow()/2);S.verdict={red:h,blue:h};go('verdict')}else setPhase(d.ph+1);break}
+ case'next':{if(d.ph>=phases(d).length-1){d.run=false;if(listening&&D)D.stop().catch(()=>{});S.verdict={red:0,blue:0};go('verdict')}else setPhase(d.ph+1);break}
  case'toggle':{const x=timer();if(x.run){x.left=Math.max(0,(x.endAt-Date.now())/1000);x.run=false}else if(x.left>0){x.endAt=Date.now()+x.left*1000;x.run=true}paint();pub();break}
  case'plus':{const x=timer();x.left+=30;if(x.run)x.endAt+=30000;x.warned=false;paint();pub();break}
  case'restart':{const x=timer();x.left=curPh().secs;x.run=false;x.warned=false;paint();pub();break}
- case'int':if(d.ints[t]>0){d.ints[t]--;d.floor=t;d.tx.push({ev:1,x:name(t)+' interrupts'});flash(`var(--${t})`,name(t)+' interrupts!');beep(1);render()}break;
+ case'int':if(d.ints[t]>0&&d.floor!==t){d.ints[t]--;d.floor=t;d.tx.push({ev:1,x:name(t)+' interrupts'});flash(`var(--${t})`,name(t)+' interrupts!');beep(1);render()}break;
  case'setspk':d.speakers[t]=v;render();break;
  case'setlaw':tr.lawyers[t]=v;render();break;
  case'floor':d.floor=t;render();break;
- case'bonus':{const dv=+v;d.bonus[t]+=dv;if(dv>0)glowQ.add('bonus-'+t);render();break}
+ case'bonus':{const dv=+v;if(dv>0&&d.bonus.red+d.bonus.blue>=capNow())break;d.bonus[t]+=dv;if(dv>0)glowQ.add('bonus-'+t);render();break}
  case'mic':if(!D)break;if(listening){D.stop().catch(()=>{})}else{D.start().catch(err=>{const m=err&&err.code==='not_granted'?'Microphone access was declined, so the AI can only read your notes.':'The microphone did not start. Try again.';const x=timer();if(x){x.tx.push({ev:1,x:m});render()}})}break;
- case'vs':{const dv=+v,old=S.verdict[t];S.verdict[t]=Math.max(0,Math.min(capNow(),old+dv));if(S.verdict[t]>old)glowQ.add('v-'+t);render();break}
+ case'vs':{const dv=+v,old=S.verdict[t],o=other(t),dd=S.debate;S.verdict[t]=Math.max(0,Math.min(capNow()-Math.max(0,S.verdict[o]+dd.bonus[o])-dd.bonus[t],old+dv));if(S.verdict[t]>old)glowQ.add('v-'+t);render();break}
  case'aijudge':aiJudge();break;
  case'summ':summarize();break;
  case'lock':lock();break;
