@@ -326,6 +326,14 @@ button.chip{cursor:pointer}
 .froles.court .raud{grid-column:1/-1;min-height:48px;background:#fff;color:var(--ink);border:2px solid var(--line)}
 .froles.court .raud[aria-pressed=true]{background:#fff}
 .faud{background:#fff8e6;border:1px solid #ecd9a6;border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:10px}
+
+.froles button:disabled{opacity:.35}
+.fjudge{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.fjudge>div{border-radius:16px;padding:12px;display:grid;gap:8px;justify-items:center}.fjudge .red{background:var(--redl)}.fjudge .blue{background:var(--bluel)}
+
+.tcard.pros{background:var(--pros);color:#fff}.tcard.def{background:var(--def);color:#fff}.tcard.pros .role{color:var(--pros);font-size:16px}.tcard.def .role{color:var(--def);font-size:16px}.tcard.pros .muted,.tcard.def .muted,.tcard.pros .lab,.tcard.def .lab{color:rgba(255,255,255,.8)}.tcard.pros .chip,.tcard.def .chip{color:var(--ink)}
+.pill.cp,.fscore .cp{background:var(--pros)!important;color:#fff!important}.pill.cd,.fscore .cd{background:var(--def)!important;color:#fff!important}
+.fjudge .step{flex-wrap:nowrap;gap:6px;justify-content:center}.fjudge .step b{font-size:40px;min-width:1.4ch;padding:0}.fjudge .step button{width:42px;height:42px;background:#fff}
+.tcard .role{justify-self:start}
 </style>
 </head>
 <body>
@@ -3201,7 +3209,8 @@ function render(){
  const a=$('#app'),home=S.screen==='home';
  const game=!['home','modes','cats','setup','ctype','csetup'].includes(S.screen);
  $('#pills').hidden=!game;$('#newg').hidden=home;
- $('#nr0').textContent=name('red');$('#nb0').textContent=name('blue');
+ {const ct=kindOf(S.screen)==='court',pr=S.pros;$('#nr0').textContent=ct?(pr==='red'?'Prosecution':'Defense'):name('red');$('#nb0').textContent=ct?(pr==='blue'?'Prosecution':'Defense'):name('blue');
+  const pr0=$('#pills [data-g=score-red]'),pb0=$('#pills [data-g=score-blue]');if(pr0&&pb0){pr0.classList.toggle('cp',ct&&pr==='red');pr0.classList.toggle('cd',ct&&pr!=='red');pb0.classList.toggle('cp',ct&&pr==='blue');pb0.classList.toggle('cd',ct&&pr!=='blue');pr0.style.order=ct&&pr!=='red'?2:'';pb0.style.order=ct&&pr==='blue'?0:''}}
  $('#sr').textContent=fmt(S.score.red);$('#sb').textContent=fmt(S.score.blue);
  const html=({home:vHome,modes:vModes,cats:vCats,setup:vSetup,board:vBoard,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal})[S.screen]();
  const fresh=S.screen!==lastScreen;
@@ -3342,9 +3351,9 @@ function vCtype(){return`<div class="wrap">${back('home','Home')}<div class="lea
 
 function vCsetup(){const c=S.cc,P=S.pros,Df=other(P);return`<div class="wrap">${back('ctype')}<div class="lead"><h2>${CTYPES[S.ctype][0]}: set up the court</h2></div>
  <section class="teams" style="padding-top:8px">
-  <div class="tcard ${P}"><span class="role">Prosecution</span><label for="nr">Team name</label><input id="nr" data-cfg="${P}" value="${esc(S.cfg[P])}" maxlength="24"><div class="roster" data-roster="${P}">${rosterHtml(P)}</div><p class="small muted" style="margin:0">Proves the defendant is guilty.</p></div>
-  <button class="vs" data-act="swaproles" type="button" title="Swap roles" aria-label="Swap prosecution and defense" style="padding:0">⇄</button>
-  <div class="tcard ${Df}"><span class="role">Defense</span><label for="nb">Team name</label><input id="nb" data-cfg="${Df}" value="${esc(S.cfg[Df])}" maxlength="24"><div class="roster" data-roster="${Df}">${rosterHtml(Df)}</div><p class="small muted" style="margin:0">Shows the defendant is not guilty.</p></div>
+  <div class="tcard pros"><span class="role">Prosecution</span><div class="roster" data-roster="${P}">${rosterHtml(P)}</div><p class="small muted" style="margin:0">Proves the defendant is guilty.</p></div>
+  <button class="vs" data-act="swaproles" type="button" title="Swap the players on each side" aria-label="Swap the players on prosecution and defense" style="padding:0">⇄</button>
+  <div class="tcard def"><span class="role">Defense</span><div class="roster" data-roster="${Df}">${rosterHtml(Df)}</div><p class="small muted" style="margin:0">Shows the defendant is not guilty.</p></div>
  </section>
  <section class="sec"><h2>Judge</h2>
   ${STANDALONE?'<p class="note" style="margin:0">A player acts as the judge, ruling on objections and, without a jury, deciding the verdict.</p>':`<div class="seg"><button type="button" data-act="cjudge" data-v="human" aria-pressed="${c.judge==='human'}">Human judge</button><button type="button" data-act="cjudge" data-v="ai" aria-pressed="${c.judge==='ai'}">AI judge</button></div>
@@ -3371,7 +3380,6 @@ function caseFile(cs){return`<section class="casefile"><div><small class="muted"
 function chalf(t){const tr=S.trial,p=curPh(),role=t===tr.pros?'pros':'def',live=p.who===role,oppLive=p.who&&p.who!==role,cs=tr.cs;
  return`<section class="half ${role} ${live?'live':''}">
  <span class="role">${role==='pros'?'Prosecution':'Defense'}</span>
- <div class="tn small">Played by ${esc(name(t))}</div>
  <div class="st" style="font-size:clamp(20px,2.2vw,26px)">${role==='pros'?'Prove '+esc(cs.defendant.split(',')[0])+' is guilty':'Show '+esc(cs.defendant.split(',')[0])+' is not guilty'}</div>
  ${p.k==='prep'||p.k==='review'?`<label>Lawyer<input data-law="${t}" value="${esc(tr.lawyers[t])}" maxlength="30" placeholder="Who's speaking?"></label><div class="roster" data-roster="${t}" data-pick="setlaw">${rosterHtml(t,'setlaw')}</div>`:`<div class="roster" data-roster="${t}">${rosterHtml(t)}</div><div><div class="lab">Lawyer</div><div class="spk">${esc(tr.lawyers[t]||'Not named')}</div></div>`}
  ${live?`<span class="badge">Speaking</span>`:''}
@@ -3414,6 +3422,7 @@ function vCverdict(){const tr=S.trial,c=S.cc,ai=c.judge==='ai',v=tr.votes,dn=tr.
  else if(c.jury){const pj=phoneJurors(),pv=phoneVotes();if(pj){v.g=pv.g;v.n=pv.n}const tot=v.g+v.n,J=pj||+c.jurors;body=`<p class="muted">Each juror votes. Majority decides; a tie means reasonable doubt, so not guilty. If the jury says guilty, the judge can overturn it. A not guilty verdict is final.</p>
   <div class="tally"><div><b style="color:var(--redt)">Guilty</b><div class="step"><button data-act="vote" data-v="g" data-d="-1" type="button" aria-label="Remove guilty vote">−</button><b data-g="vg">${v.g}</b><button data-act="vote" data-v="g" data-d="1" type="button" aria-label="Add guilty vote" ${tot>=J?'disabled':''}>+</button></div></div>
   <div><b style="color:#146c35">Not guilty</b><div class="step"><button data-act="vote" data-v="n" data-d="-1" type="button" aria-label="Remove not guilty vote">−</button><b data-g="vn">${v.n}</b><button data-act="vote" data-v="n" data-d="1" type="button" aria-label="Add not guilty vote" ${tot>=J?'disabled':''}>+</button></div></div></div>
+  ${party&&party.host&&party.role==='jury'?(()=>{const hv=party.hvote&&party.hvote.id===tr.id?party.hvote.v:null;return`<p class="muted" style="margin:10px 0 6px">Your vote as a juror:</p><div class="gv" style="margin-bottom:10px"><button class="g" type="button" data-act="hvote" data-v="g" aria-pressed="${hv==='g'}">Guilty${hv==='g'?' ✓':''}</button><button class="n" type="button" data-act="hvote" data-v="n" aria-pressed="${hv==='n'}">Not guilty${hv==='n'?' ✓':''}</button></div>`})():''}
   ${pj?`<p class="muted small">${pj} juror${pj>1?'s are':' is'} voting on their phones. The count updates as they vote.</p>`:''}
   <p class="muted small">${tot} of ${J} votes in.</p><button class="pri go" data-act="jurydone" type="button" ${tot<J?'disabled':''}>Read the verdict</button>`}
  else body=`${ai?`<div style="display:grid;gap:10px;margin:16px 0">${SAMPLE?`<button class="pri" data-act="cai" type="button" ${tr.aibusy?'disabled':''} style="justify-self:start">${tr.aibusy?'The AI judge is deliberating…':tr.ai?'Ask again':'Ask the AI judge for a verdict'}</button>`:'<p class="muted" style="margin:0">The AI judge isn\'t available here, so the human judge decides.</p>'}${tr.aierr?`<p style="color:var(--redt);margin:0">${esc(tr.aierr)}</p>`:''}${tr.ai?`<div class="card"><b>${tr.ai.verdict==='guilty'?'Guilty':'Not guilty'}.</b> ${esc(tr.ai.why)}</div>`:''}</div>`:''}
@@ -3424,10 +3433,10 @@ function vCverdict(){const tr=S.trial,c=S.cc,ai=c.judge==='ai',v=tr.votes,dn=tr.
 
 function vCreveal(){const tr=S.trial,g=tr.ruling==='g',t=tr.cs.truth,served=g===t.guilty,win=g?tr.pros:other(tr.pros),dn=tr.cs.defendant.split(',')[0];
  return`<div class="wrap" style="padding-block:10px 48px;text-align:center"><div class="stamp ${g?'g':'n'}">${g?'Guilty':'Not guilty'}</div>
- ${tr.over?'<p class="muted" style="margin:6px 0 0">The jury said guilty, but the judge overturned it.</p>':''}<p style="font-size:18px;margin:6px 0 0">The <b style="color:${ccol(win,tr.pros)}">${g?'Prosecution':'Defense'}</b> wins the case, so ${esc(name(win))} gets 1 point.</p>
+ ${tr.over?'<p class="muted" style="margin:6px 0 0">The jury said guilty, but the judge overturned it.</p>':''}<p style="font-size:18px;margin:6px 0 0">The <b style="color:${ccol(win,tr.pros)}">${g?'Prosecution':'Defense'}</b> wins the case and gets 1 point.</p>
  ${tr.revealed?`<div class="truth" style="text-align:left"><small>What really happened</small><h3>${esc(t.head)}</h3><p>${esc(t.story)}</p></div>
  <p class="served" style="color:${served?'#146c35':'var(--redt)'}">${served?'Justice was served.':(t.guilty?dn+' got away with it.':'An innocent person was convicted.')}</p>
- <div class="row" style="justify-content:center;margin-top:18px"><button class="pri go" data-act="nextcase" type="button">Next case, swap sides</button><button data-act="goto" data-v="ctype" type="button">Different crime</button><button data-act="goto" data-v="home" type="button">Home</button></div>`
+ <div class="row" style="justify-content:center;margin-top:18px"><button class="pri go" data-act="nextcase" type="button">Next case</button><button data-act="goto" data-v="ctype" type="button">Different crime</button><button data-act="goto" data-v="home" type="button">Home</button></div>`
  :`<div style="margin-top:28px"><button class="pri go" data-act="reveal" type="button">Reveal what really happened</button></div>`}</div>`}
 
 /* ---------- timer ---------- */
@@ -3542,12 +3551,14 @@ const kindOf=s=>['ctype','csetup','trial','cverdict','creveal'].includes(s)?'cou
 const ROLE_IDS=['red','blue','judge','jury','aud'];
 const courtPros=f=>f&&f.k==='court'?((f.t&&f.t.pros)||f.pr||'red'):null;
 const roleName=(r,f)=>{const P=courtPros(f);if(P&&(r==='red'||r==='blue'))return r===P?'Prosecution':'Defense';return({red:'Red team',blue:'Blue team',judge:'Judge',jury:'Jury',aud:'Audience'})[r]||''};
-const LIVE=['debate','trial','cverdict'];
+const LIVE=['board','pick','debate','verdict','trial','cverdict'];
+const locked=(role,s)=>!!role&&role!=='aud'&&LIVE.includes(s);
+const hostF=()=>({k:kindOf(S.screen),pr:S.pros,cj:!!S.cc.jury,n:[name('red'),name('blue')],t:S.trial&&['trial','cverdict','creveal'].includes(S.screen)?{pros:S.trial.pros,jury:!!S.cc.jury}:null});
 const roundId=f=>f.t?'t'+f.t.id:f.d?'d'+f.d.q:'';
 function rolesFor(f){const N=f?f.n:['Red team','Blue team'],P=courtPros(f);
  if(P){const jury=f.t?!!f.t.jury:!!f.cj;return[[P,'Prosecution','rp'],[other(P),'Defense','rd'],['judge','Judge','rj'],...(jury?[['jury','Jury','rjy']]:[]),['aud','Audience','raud']]}
  return[['red',esc(N[0]),'rr'],['blue',esc(N[1]),'rb'],['judge','Judge',''],['aud','Audience','']]}
-const roster=t=>others().filter(p=>p.presence.role===t).map(p=>pstr(p.presence.nick,20)||'Someone');
+const roster=t=>[...(party&&party.host&&party.role===t?['You (host)']:[]),...others().filter(p=>p.presence.role===t).map(p=>pstr(p.presence.nick,20)||'Someone')];
 function rosterHtml(t,pick){if(!party||!party.host)return'';const r=roster(t);return r.length?`<span class="lab">Players</span> ${r.map(n=>pick?`<button type="button" class="chip" data-act="${pick}" data-t="${t}" data-v="${esc(n)}">${esc(n)}</button>`:`<span class="chip">${esc(n)}</span>`).join('')}`:'<span class="lab">No phones on this team yet</span>'}
 function updRosters(){document.querySelectorAll('[data-roster]').forEach(el=>{el.innerHTML=rosterHtml(el.dataset.roster,el.dataset.pick||'')})}
 const others=()=>peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence.host);
@@ -3558,7 +3569,7 @@ function pubState(){const st={s:S.screen,n:[name('red'),name('blue')],sc:[S.scor
  if(S.screen==='pick')st.pk=S.cfg.mode==='pick'?picker():null;
  const d=S.debate;if(d&&(S.screen==='debate'||S.screen==='verdict')){const p=phases(d)[d.ph],left=d.run?Math.max(0,(d.endAt-Date.now())/1000):d.left;
   st.d={q:d.topic.q,c:d.topic.cat||'',val:d.value,st:[stance(d,'red'),stance(d,'blue')],k:p.k,pn:p.name,secs:p.secs,who:p.k==='prep'||p.k==='research'?null:(p.who==='floor'?d.floor:p.who),left:Math.round(left*10)/10,run:d.run,i:[d.ints.red,d.ints.blue],mi:+S.cfg.ints,sp:[d.speakers.red,d.speakers.blue]}}
- if(S.screen==='verdict'&&S.verdict)st.v=[S.verdict.red,S.verdict.blue];
+ if(S.screen==='verdict'&&S.verdict){st.v=[S.verdict.red,S.verdict.blue];st.rk=S.round}
  if(st.k==='court'){st.pr=S.pros;st.cj=!!S.cc.jury}
  if(S.screen==='final')st.w=S.log.slice(-8).map(l=>[l.q.slice(0,90),l.w]);
  const tr=S.trial;if(tr&&['trial','cverdict','creveal'].includes(S.screen)){const p=cphases(tr)[tr.ph],left=tr.run?Math.max(0,(tr.endAt-Date.now())/1000):tr.left;
@@ -3571,8 +3582,8 @@ async function createParty(){if(!ROOM){pm.err=STANDALONE?'Live sync is not avail
  pm.busy=true;pm.err='';renderParty();const code=code4();
  try{PR=await ROOM.join('p-'+code);await PR.emit('state',{s:'home'})}catch(e){pm.busy=false;PR&&PR.leave&&PR.leave().catch(()=>{});PR=null;pm.err=e&&e.code==='not_permitted'?'Only the game\'s owner or an editor can host a party. You can still join one.':'Could not start a party. Check your connection and try again.';renderParty();return}
  party={code,host:true};pm.busy=false;pm.view='host';
- PR.presence({host:true}).catch(()=>{});
- PR.onPeers(ch=>{peers=[...ch.peers];if(ch.joined.length)pub();renderParty();updPartyBtn();updRosters();if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
+ PR.presence({host:true,nick:'Host'}).catch(()=>{});
+ PR.onPeers(ch=>{peers=[...ch.peers];if(ch.joined.length)pub();renderParty();updPartyBtn();updRosters();if(S.screen==='verdict'&&judgePoints())return;if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
  clearInterval(pubTimer);pubTimer=setInterval(pub,2500);pub();renderParty();updPartyBtn()}
 
 async function joinParty(){const code=pm.code.trim().toLowerCase().replace(/[^a-z0-9]/g,''),nick=pm.nick.trim().slice(0,20);
@@ -3585,13 +3596,13 @@ async function joinParty(){const code=pm.code.trim().toLowerCase().replace(/[^a-
  PR.presence({nick}).catch(()=>{});
  PR.on('state',m=>{if(!m||!m.data||typeof m.data!=='object')return;FS=m.data;
   if(!party.role&&LIVE.includes(FS.s)){party.role='aud';party.late=true;PR.presence({role:'aud'}).catch(()=>{})}
-  else if(party.role==='aud'&&party.next&&((!LIVE.includes(FS.s)&&FS.s!=='creveal')||(LIVE.includes(FS.s)&&roundId(FS)!==party.nextAt))){const P=courtPros(FS)||'red';party.role=party.next==='pros'?P:party.next==='def'?other(P):party.next;party.next=null;party.late=false;PR.presence({role:party.role}).catch(()=>{})}const x=FS.t||FS.d;if(x){const l=Number(x.left)||0;if(x.run)fEnd=Date.now()+l*1000;else{fEnd=0;fLeft=l}}render()});
+  else if(party.role==='aud'&&party.next&&!LIVE.includes(FS.s)){const P=courtPros(FS)||'red';party.role=party.next==='pros'?P:party.next==='def'?other(P):party.next;party.next=null;party.late=false;PR.presence({role:party.role}).catch(()=>{})}const x=FS.t||FS.d;if(x){const l=Number(x.left)||0;if(x.run)fEnd=Date.now()+l*1000;else{fEnd=0;fLeft=l}}render()});
  PR.onPeers(ch=>{peers=[...ch.peers];if(party&&!party.host)render()});
  renderParty();updPartyBtn();render()}
 
 function leaveParty(){if(PR)PR.leave().catch(()=>{});PR=null;party=null;FS=null;peers=[];clearInterval(pubTimer);pm={...pm,open:false,view:'menu',err:''};renderParty();updPartyBtn();render()}
 
-function updPartyBtn(){const b=$('#partyBtn');if(!b)return;b.textContent=party?(party.host?`Party ${party.code.toUpperCase()} · ${others().length}`:`In party ${party.code.toUpperCase()}`):'Join / create a party';b.classList.toggle('on',!!party)}
+function updPartyBtn(){const b=$('#partyBtn');if(!b)return;b.textContent=party?(party.host?`Party ${party.code.toUpperCase()} · ${others().length}${party.role?' · You: '+roleName(party.role,hostF()):''}`:`In party ${party.code.toUpperCase()}`):'Join / create a party';b.classList.toggle('on',!!party)}
 
 function qrSvg(text){try{if(!window.qrcode)return'';const q=window.qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag(5,2)}catch(e){return''}}
 function renderParty(){const el=$('#pmodal');if(!el)return;if(!pm.open){el.innerHTML='';return}
@@ -3600,8 +3611,9 @@ function renderParty(){const el=$('#pmodal');if(!el)return;if(!pm.open){el.inner
   body=`<h3>Party ${party.code.toUpperCase()}</h3><p class="muted" style="margin:0">Friends scan the code or open the game link and enter the code. They follow along on their phones while you run the game here.</p>
   <div class="qrbox">${qrSvg(STANDALONE?url:ART_URL)||''}<div><div class="bigcode">${party.code.toUpperCase()}</div><p class="small muted" style="margin:6px 0 0;overflow-wrap:anywhere">${esc(url)}</p><button type="button" data-pact="copy" style="margin-top:8px">Copy link</button></div></div>
   ${STANDALONE?'<div class="pwarn" style="background:#e8f8ee;border-color:#b9e8c9;color:#146c35">Scan the code with a phone camera to join. No account needed.</div>':`<div class="pwarn">Scan, open the game, tap <b>Join / create a party</b> and enter <b>${party.code.toUpperCase()}</b>. If the scan opens the Claude app instead of the game, open the link in the phone's browser. Players need a claude.ai account and access to this game.</div>`}
+  ${(()=>{const hf=hostF(),lk=locked(party.role,S.screen);return`<h3 style="font-size:18px">You play as</h3><p class="muted small" style="margin:0">You can play too and still run the game from this screen.${lk?' 🔒 Locked until this game ends.':''}</p><div class="froles${hf.k==='court'?' court':''}" role="group" aria-label="Your role">${rolesFor(hf).map(([k,l,c])=>`<button type="button" class="${c}" data-pact="role" data-v="${k}" aria-pressed="${party.role===k}" ${lk&&party.role!==k?'disabled':''}>${l}${party.role===k?' ✓':''}</button>`).join('')}</div>`})()}
   <h3 style="font-size:18px">In the party (${list.length})</h3>
-  <div class="plist">${list.length?list.map(p=>`<div><b>${esc(pstr(p.presence.nick,20)||'Someone')}</b><span>${esc(roleName(pstr(p.presence.role,10))||'No role yet')}${p.guest?' · guest':''}</span></div>`).join(''):'<p class="muted small" style="margin:0">Nobody yet. Players need to be signed in to claude.ai, and you need to share the game with them first (Share, top right of the game page).</p>'}</div>
+  <div class="plist">${list.length?list.map(p=>`<div><b>${esc(pstr(p.presence.nick,20)||'Someone')}</b><span>${esc(roleName(pstr(p.presence.role,10),hostF())||'No role yet')}${p.guest?' · guest':''}</span></div>`).join(''):'<p class="muted small" style="margin:0">Nobody yet. Players need to be signed in to claude.ai, and you need to share the game with them first (Share, top right of the game page).</p>'}</div>
   <div class="row"><button class="pri" type="button" data-pact="close">Back to the game</button><button type="button" data-pact="leave">End party</button></div>`}
  else if(pm.view==='join')body=`<h3>Join a party</h3><form id="pjoin" style="display:grid;gap:12px"><label>Party code<input id="pcode" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(pm.code.toUpperCase())}" style="font-size:28px;font-weight:800;letter-spacing:.2em;text-transform:uppercase"></label><label>Your nickname<input id="pnick" maxlength="20" value="${esc(pm.nick)}" placeholder="What should people call you?"></label>
   <button class="pri" type="submit" ${pm.busy?'disabled':''}>${pm.busy?'Joining…':'Join'}</button></form><button type="button" class="ghost" data-pact="menu" style="justify-self:start">← Back</button>`;
@@ -3617,18 +3629,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pact]');if
  else if(a==='create')createParty();
  else if(a==='leave')leaveParty();
  else if(a==='copy'){try{navigator.clipboard.writeText(ART_URL+'#party-'+party.code).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy failed'})}catch(x){}}
- else if(a==='role'){if(!party||party.host)return;const v=b.dataset.v;if(party.role==='aud'&&FS&&LIVE.includes(FS.s)){const P=courtPros(FS);party.next=v==='aud'?null:P&&(v==='red'||v==='blue')?(v===P?'pros':'def'):v;party.nextAt=roundId(FS)}else{party.role=v;party.next=null;party.late=false;PR&&PR.presence({role:party.role}).catch(()=>{})}render()}
+ else if(a==='role'){if(!party)return;const v=b.dataset.v;
+  if(party.host){if(locked(party.role,S.screen))return;party.role=v;PR&&PR.presence({role:v}).catch(()=>{});renderParty();updPartyBtn();updRosters();render();return}
+  if(locked(party.role,FS&&FS.s)){party.lockMsg=1;render();return}
+  if(party.role==='aud'&&FS&&LIVE.includes(FS.s)){const P=courtPros(FS);party.next=v==='aud'?null:P&&(v==='red'||v==='blue')?(v===P?'pros':'def'):v;party.nextAt=roundId(FS)}else{party.role=v;party.next=null;party.late=false;PR&&PR.presence({role:party.role}).catch(()=>{})}render()}
  else if(a==='vote'){if(!party||!FS||!FS.t)return;party.vote={id:FS.t.id,v:b.dataset.v};PR&&PR.presence({vote:party.vote}).catch(()=>{});render()}
  else if(a==='jrule'){if(!party||!FS||!FS.t)return;party.jr={id:FS.t.id,v:b.dataset.v};PR&&PR.presence({jr:party.jr}).catch(()=>{});render()}
+ else if(a==='jpt'||a==='jlock'){if(!party||!party.jp||party.role!=='judge')return;const J=party.jp,cap=+(FS&&FS.cap)||5;if(a==='jlock')J.lock=true;else{const t=b.dataset.t,o=J[t];J[t]=Math.max(0,Math.min(cap,o+(+b.dataset.d)));if(J[t]>o)glowQ.add('fv-'+(t==='r'?'red':'blue'))}PR&&PR.presence({jp:{...J}}).catch(()=>{});render()}
  else if(a==='fleave')leaveParty()});
 document.addEventListener('submit',e=>{if(e.target.id!=='pjoin')return;e.preventDefault();pm.code=$('#pcode').value;pm.nick=$('#pnick').value;joinParty()});
 document.addEventListener('input',e=>{if(e.target.id==='pcode')pm.code=e.target.value;if(e.target.id==='pnick')pm.nick=e.target.value});
 
 /* phone votes seen by the host */
-function phoneVotes(){const tr=S.trial;const v={g:0,n:0};if(!party||!party.host||!tr)return v;others().forEach(p=>{const x=p.presence.vote;if(x&&typeof x==='object'&&x.id===tr.id&&(x.v==='g'||x.v==='n'))v[x.v]++});return v}
+function phoneVotes(){const tr=S.trial;const v={g:0,n:0};if(!party||!party.host||!tr)return v;if(party.role==='jury'&&party.hvote&&party.hvote.id===tr.id)v[party.hvote.v]++;others().forEach(p=>{const x=p.presence.vote;if(x&&typeof x==='object'&&x.id===tr.id&&(x.v==='g'||x.v==='n'))v[x.v]++});return v}
 
-const phoneJurors=()=>party&&party.host?others().filter(p=>p.presence.role==='jury').length:0;
+const phoneJurors=()=>party&&party.host?others().filter(p=>p.presence.role==='jury').length+(party.role==='jury'?1:0):0;
 function judgePhone(){const tr=S.trial;if(!party||!party.host||!tr||tr.jv!=='g')return null;const p=others().find(p=>p.presence.role==='judge'&&p.presence.jr&&p.presence.jr.id===tr.id&&(p.presence.jr.v==='g'||p.presence.jr.v==='n'));return p?p.presence.jr.v:null}
+
+function judgePoints(){const v=S.verdict,d=S.debate;if(!party||!party.host||!v||!d)return false;const p=others().find(p=>p.presence.role==='judge'&&p.presence.jp&&p.presence.jp.k===S.round+':'+d.topic.q);if(!p)return false;const j=p.presence.jp,cap=capNow();
+ let ch=false;['red','blue'].forEach((t,i)=>{const n=Math.max(0,Math.min(cap,Math.round(+(i?j.b:j.r)||0)));if(n!==v[t]){if(n>v[t])glowQ.add('v-'+t);v[t]=n;ch=true}});
+ if(j.lock&&p.presence.jp.k!==party.lastLock){party.lastLock=j.k;lock();return true}
+ if(ch)render();return false}
 
 /* ---------- follower view ---------- */
 function fclockTxt(){const l=fEnd?Math.max(0,(fEnd-Date.now())/1000):fLeft,s=Math.ceil(l);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -3638,9 +3659,10 @@ function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>es
  if(!f)return head+`<div class="wrap fwait"><h2>Waiting for the host</h2><p class="muted">You're in. The game will appear here as soon as the host's screen sends an update.</p></div>`;
  const RF=rolesFor(f),court=!!courtPros(f);
  const waiting=me.role==='aud'&&LIVE.includes(f.s),CP=courtPros(f),nxt=waiting&&me.next?(me.next==='pros'?CP:me.next==='def'?other(CP):me.next):null,nl=nxt?(RF.find(r=>r[0]===nxt)||[])[1]:'';
- const audNote=me.role==='aud'?`<div class="faud">${waiting?(nxt?`<b>You're in the Audience for this round.</b> You'll join as <b>${nl}</b> when the next round starts. Tap Audience to stay watching.`:`<b>You're in the Audience${me.late?' because the round had already started':''}.</b> Follow along below, and tap a role to join next round.`):`<b>You're in the Audience.</b> Tap a role to join the game.`}</div>`:'';
- const roles=`${audNote}<div class="froles${court?' court':''}" role="group" aria-label="Pick your role">${RF.map(([k,l,c])=>{const on=waiting?(k==='aud'?!nxt:nxt===k):me.role===k;return`<button type="button" class="${c}" data-pact="role" data-v="${k}" aria-pressed="${on}">${l}${on?(waiting&&k!=='aud'?' · next round':' ✓'):''}</button>`}).join('')}</div>`;
- const score=`<div class="fscore"><span class="r">${nm('red')} <b>${fmt(+f.sc[0]||0)}</b></span><span class="b">${nm('blue')} <b>${fmt(+f.sc[1]||0)}</b></span></div>`;
+ const audNote=me.role==='aud'?`<div class="faud">${waiting?(nxt?`<b>You're in the Audience for this round.</b> You'll join as <b>${nl}</b> when the next game starts. Tap Audience to stay watching.`:`<b>You're in the Audience${me.late?' because the game had already started':''}.</b> Follow along below, and tap a role to join the next game.`):`<b>You're in the Audience.</b> Tap a role to join the game.`}</div>`:'';
+ const lk=locked(me.role,f.s),lockNote=lk?`<p class="small muted" style="margin:0 0 8px">🔒 You're locked in as <b>${esc(roleName(me.role,f))}</b> until this game ends.</p>`:'';
+ const roles=`${audNote}${lockNote}<div class="froles${lk?' locked':''}${court?' court':''}" role="group" aria-label="Pick your role">${RF.map(([k,l,c])=>{const on=waiting?(k==='aud'?!nxt:nxt===k):me.role===k;return`<button type="button" class="${c}" data-pact="role" data-v="${k}" aria-pressed="${on}" ${lk&&!on?'disabled':''}>${l}${on?(waiting&&k!=='aud'?' · next game':' ✓'):''}</button>`}).join('')}</div>`;
+ const CPf=courtPros(f),score=CPf?`<div class="fscore">${[CPf,other(CPf)].map(t=>`<span class="${t===CPf?'cp':'cd'}">${t===CPf?'Prosecution':'Defense'} <b>${fmt(+f.sc[t==='red'?0:1]||0)}</b></span>`).join('')}</div>`:`<div class="fscore"><span class="r">${nm('red')} <b>${fmt(+f.sc[0]||0)}</b></span><span class="b">${nm('blue')} <b>${fmt(+f.sc[1]||0)}</b></span></div>`;
  const myTeam=me.role==='red'||me.role==='blue'?me.role:null;
  const mates=myTeam?peers.filter(p=>!p.sameTab&&p.presence.role===myTeam).map(p=>esc(pstr(p.presence.nick,20)||'Someone')):[];
  const teamLine=myTeam?`<p class="small" style="margin:0;color:${court?ccol(myTeam,courtPros(f)):tcol(myTeam)};font-weight:700">You're on ${court?'the '+roleName(myTeam,f):nm(myTeam)}${mates.length?' with '+mates.join(', '):''}.</p>`:'';
@@ -3651,7 +3673,7 @@ function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>es
  case'pick':body=`<h2 class="ftitle">${f.pk?nm(f.pk)+' is choosing a topic':'The host is choosing a topic'}</h2><p class="muted">Topic ${Math.min((+f.r||0)+1,3)} of 3.</p>`;break;
  case'debate':case'verdict':{const d=f.d;if(!d)break;body=`<p class="muted small" style="margin:0;font-weight:700">${esc(d.c)}${d.val?' · '+esc(String(d.val))+' points':''}</p><h2 class="ftitle">${esc(d.q)}</h2>
   <div class="fsides">${['red','blue'].map((t,i)=>`<div class="half ${t} ${d.who===t&&f.s==='debate'?'live':''}"><div class="tn">${nm(t)}${myTeam===t?' · your team':''}</div><div class="st" style="font-size:20px">${esc(d.st[i])}</div>${d.sp[i]?`<div class="small">Speaker: <b>${esc(pstr(d.sp[i]))}</b></div>`:''}${d.k==='open'?`<div class="small">Interruptions left: <b>${+d.i[i]||0}</b></div>`:''}</div>`).join('')}</div>
-  ${f.s==='debate'?clock(d):`<div class="fmid"><div class="who">The judge is scoring</div>${f.v?`<div class="fscore" style="margin:0"><span class="r">${nm('red')} <b data-g="fv-red">${+f.v[0]||0}</b></span><span class="b">${nm('blue')} <b>${+f.v[1]||0}</b></span></div><p class="muted small">Out of ${+f.cap||5}</p>`:''}</div>`}`;break}
+  ${f.s==='debate'?clock(d):me.role==='judge'&&f.v?(()=>{const k=f.rk+':'+d.q,cap=+f.cap||5;if(!me.jp||me.jp.k!==k)me.jp={k,r:+f.v[0]||0,b:+f.v[1]||0,lock:false};const J=me.jp;return`<div class="fmid"><div class="who">You're the judge. Give points.</div><p class="muted small" style="margin:0">Up to ${cap} points per team.</p><div class="fjudge">${['red','blue'].map((t,i)=>`<div class="${t}"><b>${nm(t)}</b><div class="step"><button type="button" data-pact="jpt" data-t="${i?'b':'r'}" data-d="-1" aria-label="Lower">−</button><b data-g="fv-${t}">${i?J.b:J.r}</b><button type="button" data-pact="jpt" data-t="${i?'b':'r'}" data-d="1" aria-label="Raise" ${(i?J.b:J.r)>=cap?'disabled':''}>+</button></div></div>`).join('')}</div><button class="pri go" type="button" data-pact="jlock" ${J.lock?'disabled':''}>${J.lock?'Points locked in':'Lock in points'}</button></div>`})():`<div class="fmid"><div class="who">The judge is scoring</div>${f.v?`<div class="fscore" style="margin:0"><span class="r">${nm('red')} <b data-g="fv-red">${+f.v[0]||0}</b></span><span class="b">${nm('blue')} <b>${+f.v[1]||0}</b></span></div><p class="muted small">Out of ${+f.cap||5}</p>`:''}</div>`}`;break}
  case'final':{const w=f.sc[0]===f.sc[1]?null:f.sc[0]>f.sc[1]?'red':'blue';body=`<div class="crown" style="color:${w?tcol(w):'var(--ink)'}">${w?nm(w)+' wins':'It\'s a tie'}</div>${(f.w||[]).map(l=>`<div class="loglist" style="margin:6px 0"><div><span>${esc(l[0])}</span><span class="tag ${l[1]==='red'||l[1]==='blue'?l[1]:'tie'}">${l[1]==='tie'?'Tie':nm(l[1])}</span></div></div>`).join('')}`;break}
  case'trial':case'cverdict':case'creveal':{const t=f.t,cs=CASES[t&&t.ci];if(!t||!cs)break;const P=t.pros,Df=other(P);
   const objs=`<div class="fsides">${[P,Df].map(x=>`<div class="half ${x===P?'pros':'def'} ${t.who===x&&f.s==='trial'?'live':''}"><span class="role">${x===P?'Prosecution':'Defense'}</span>${myTeam===x?'<div class="tn">Your side</div>':''}<div class="small">Objections left: <b>${+t.o[x==='red'?0:1]||0}</b></div></div>`).join('')}</div>`;
@@ -3735,12 +3757,13 @@ document.addEventListener('click',e=>{
  case'vote':{const k=v,dv=+b.dataset.d,J=+S.cc.jurors;if(dv>0&&tr.votes.g+tr.votes.n>=J)break;tr.votes[k]=Math.max(0,tr.votes[k]+dv);if(dv>0)glowQ.add('v'+k);render();break}
  case'usepv':{const pv=phoneVotes(),J=+S.cc.jurors;tr.votes={g:Math.min(pv.g,J),n:Math.min(pv.n,Math.max(0,J-pv.g))};render();break}
  case'jurydone':if(tr.votes.g>tr.votes.n){tr.jv='g';render()}else rule('n');break;
+ case'hvote':if(party){party.hvote={id:tr.id,v};render()}break;
  case'overturn':tr.over=true;rule('n');break;
  case'rule':rule(v);break;
  case'cai':aiVerdict();break;
  case'cback':tr.jv=null;go('trial');break;
  case'reveal':tr.revealed=true;beep(1);render();break;
- case'nextcase':S.pros=other(S.pros);newTrial();break;
+ case'nextcase':newTrial();break;
  }});
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('#fs').addEventListener('click',()=>{const el=document.documentElement;try{const p=document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}});
