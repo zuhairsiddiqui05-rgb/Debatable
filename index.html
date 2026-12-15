@@ -3553,13 +3553,13 @@ const catMatch=q=>CATS.filter(c=>c.toLowerCase().includes(q)||(SUBS[c]||[]).some
 const subLabel=c=>{const sel=subSel(c);return sel.length?(sel.length<=2?sel.join(', '):sel.length+' picked'):'All'};
 const catRows=(list,chosen)=>list.length?list.map(c=>SUBS[c]?`<button class="crow hassub" type="button" data-act="opensub" data-v="${esc(c)}" aria-pressed="${chosen.includes(c)}"><i class="box"></i><span class="cname">${esc(c)}<small>${chosen.includes(c)?esc(subLabel(c)):'Tap to pick'} · ${SUBS[c].length} ${c==='Superheroes'?'heroes':c==='Anime'?'shows':'games'}</small></span><span>${topicsOf(c).length} topics</span><b class="chev" aria-hidden="true">›</b></button>`:`<button class="crow" type="button" data-act="cat" data-v="${esc(c)}" aria-pressed="${chosen.includes(c)}"><i class="box"></i>${esc(c)}<span>${BANK[c].length} topics</span></button>`).join(''):'<p class="muted">No category matches that search.</p>';
 
-function vSubs(){if(!SUBS[S.subcat])S.subcat='Anime';const c=S.subcat,sel=subSel(c),all=!sel.length,kind=c==='Superheroes'?'heroes':c==='Anime'?'shows':'games';
+function vSubs(){if(!SUBS[S.subcat])S.subcat='Anime';const c=S.subcat,d=S.subdraft||[],all=d.includes('*'),sel=all?[]:d,none=!d.length,cnt=all?BANK[c].length:BANK[c].filter(t=>t.s&&t.s.some(x=>sel.includes(x))).length,kind=c==='Superheroes'?'heroes':c==='Anime'?'shows':'games';
  return`<div class="wrap">${back('cats','Categories')}<div class="lead"><h2>${esc(c)}</h2><p>Play every ${esc(c)} topic, or pick the ${kind} you want.</p></div>
  <div class="subgrid">
   <button type="button" class="sub all" data-act="suball" aria-pressed="${all}"><i class="box"></i><b>All</b><small>Every ${esc(c)} topic, including ones outside these ${kind}</small><span>${BANK[c].length} topics</span></button>
   ${SUBS[c].map(x=>`<button type="button" class="sub" data-act="subpick" data-v="${esc(x)}" aria-pressed="${sel.includes(x)}"><i class="box"></i><b>${esc(x)}</b>${SUBNOTE[x]?`<small>${esc(SUBNOTE[x])}</small>`:''}<span>${subCount(c,x)} topics</span></button>`).join('')}
  </div>
- <div class="catbar subbar"><button type="button" data-act="subremove">Don't use ${esc(c)}</button><span class="muted small" id="subn">${all?'All '+kind:sel.length+' picked'} · ${topicsOf(c).length} topics</span><button class="pri go" data-act="subdone" type="button">Done</button></div></div>`}
+ <div class="catbar subbar"><button type="button" data-act="subremove">Don't use ${esc(c)}</button><span class="muted small" id="subn">${none?'Pick All or at least one':(all?'All '+kind:sel.length+' picked')+' · '+cnt+' topics'}</span><button class="pri go" data-act="subdone" type="button" ${none?'disabled':''}>Done</button></div></div>`}
 
 function vSetup(){const c=S.cfg;return`<div class="wrap">${back('cats')}
  <section class="teams">
@@ -4021,13 +4021,13 @@ document.addEventListener('click',e=>{
  switch(a){
  case'land':{const l=$('#land');l.classList.add(v==='l'?'go-l':'go-r');setTimeout(()=>go(v==='l'?'modes':'ctype'),reduce?0:430);break}
  case'goto':if(v==='home'&&listening&&D)D.stop().catch(()=>{});go(v);break;
- case'pickmode':S.cfg.mode=v;S.q='';if(v==='jeopardy'&&(S.cfg.cats||CATS).length>6)S.cfg.cats=CATS.slice(0,6);if(!S.cfg.cats)S.cfg.cats=[...CATS];go('cats');break;
+ case'pickmode':S.cfg.mode=v;S.q='';S.cfg.cats=(S.cfg.cats||CATS).filter(c=>!SUBS[c]);S.cfg.subs={};if(v==='jeopardy'&&(S.cfg.cats||CATS).length>6)S.cfg.cats=CATS.slice(0,6);if(!S.cfg.cats)S.cfg.cats=[...CATS];go('cats');break;
  case'cat':{const c=S.cfg.cats||[...CATS];S.cfg.cats=c.includes(v)?c.filter(x=>x!==v):[...c,v].sort((x,y)=>x.localeCompare(y));updCats();break}
- case'opensub':S.subcat=v;go('subs');break;
- case'suball':S.cfg.subs={...(S.cfg.subs||{}),[S.subcat]:[]};render();break;
- case'subpick':{const c=S.subcat,cur=subSel(c);S.cfg.subs={...(S.cfg.subs||{}),[c]:cur.includes(v)?cur.filter(x=>x!==v):SUBS[c].filter(x=>x===v||cur.includes(x))};render();break}
- case'subdone':{const c=S.cfg.cats||[...CATS];if(!c.includes(S.subcat))S.cfg.cats=[...c,S.subcat].sort((x,y)=>x.localeCompare(y));saveCfg();go('cats');break}
- case'subremove':S.cfg.cats=(S.cfg.cats||[...CATS]).filter(x=>x!==S.subcat);saveCfg();go('cats');break;
+ case'opensub':{S.subcat=v;const on=(S.cfg.cats||[]).includes(v),sl=subSel(v);S.subdraft=on?(sl.length?[...sl]:['*']):[];go('subs');break}
+ case'suball':S.subdraft=(S.subdraft||[]).includes('*')?[]:['*'];render();break;
+ case'subpick':{const c=S.subcat,cur=(S.subdraft||[]).filter(x=>x!=='*');S.subdraft=cur.includes(v)?cur.filter(x=>x!==v):SUBS[c].filter(x=>x===v||cur.includes(x));render();break}
+ case'subdone':{const d=S.subdraft||[];if(!d.length)break;S.cfg.subs={...(S.cfg.subs||{}),[S.subcat]:d.includes('*')?[]:d};const c=S.cfg.cats||[...CATS];if(!c.includes(S.subcat))S.cfg.cats=[...c,S.subcat].sort((x,y)=>x.localeCompare(y));saveCfg();go('cats');break}
+ case'subremove':S.cfg.subs={...(S.cfg.subs||{}),[S.subcat]:[]};S.cfg.cats=(S.cfg.cats||[...CATS]).filter(x=>x!==S.subcat);saveCfg();go('cats');break;
  case'catall':S.cfg.cats=[...CATS];updCats();break;
  case'catnone':S.cfg.cats=[];updCats();break;
  case'catgo':saveCfg();go('setup');break;
