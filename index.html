@@ -334,6 +334,24 @@ button.chip{cursor:pointer}
 .pill.cp,.fscore .cp{background:var(--pros)!important;color:#fff!important}.pill.cd,.fscore .cd{background:var(--def)!important;color:#fff!important}
 .fjudge .step{flex-wrap:nowrap;gap:6px;justify-content:center}.fjudge .step b{font-size:40px;min-width:1.4ch;padding:0}.fjudge .step button{width:42px;height:42px;background:#fff}
 .tcard .role{justify-self:start}
+/* subsections */
+.crow.hassub .cname{display:grid;gap:2px}
+.crow.hassub .cname small{font-size:13px;color:var(--mut);font-weight:600}
+.crow .chev{font-size:24px;line-height:1;color:var(--mut);margin-left:4px;font-weight:500}
+.subgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;max-width:900px;padding-bottom:20px}
+.sub{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;row-gap:4px;text-align:left;padding:18px;border-radius:18px;box-shadow:var(--sh);min-height:96px;transition:background-color .2s,border-color .2s,transform .15s}
+.sub .box{grid-row:1/span 3;width:26px;height:26px;border-radius:8px;border:2px solid #c6cadb;display:grid;place-items:center;transition:background-color .2s,border-color .2s}
+.sub b{font-size:19px;font-family:var(--hfont)}
+.sub small{grid-column:2;color:var(--mut);font-size:13px;font-weight:600}
+.sub span{grid-column:2;color:var(--mut);font-size:13px;font-weight:600}
+.sub.all{grid-column:1/-1;min-height:84px}
+.sub[aria-pressed=true]{border-color:var(--ink)}
+.sub[aria-pressed=true] .box{background:var(--ink);border-color:var(--ink)}
+.sub[aria-pressed=true] .box::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:translate(0,-1px) rotate(45deg)}
+.sub:active{transform:scale(.98)}
+.crow span.cname{margin-left:0;color:inherit;font-size:inherit;font-weight:inherit;text-align:left}
+.crow span.cname small{margin:0}
+.subbar{max-width:900px}
 </style>
 </head>
 <body>
@@ -2698,7 +2716,7 @@ function makeMqRoom(){
 const STANDALONE=true;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const T=(q,a,b)=>({q,a,b});
+const T=(q,a,b,x)=>x?{q,a,b,s:[].concat(x)}:{q,a,b};
 const BANK={
  'UFC':[
   T("Who's the better flyweight, Joshua Van or Manel Kape?","Joshua Van","Manel Kape"),
@@ -2788,7 +2806,27 @@ const BANK={
   T("Should players have to stay two years in college?","Two years","Let them go pro"),
   T("Are WNBA players underpaid?","Underpaid","Paid fairly for now"),
   T("Are refs too soft on traveling?","Too soft","It's called fine"),
-  T("Has social media made NBA players softer?","Softer","Just as tough")
+  T("Has social media made NBA players softer?","Softer","Just as tough"),
+  T("Who's the GOAT, Michael Jordan or LeBron James?","Michael Jordan","LeBron James"),
+  T("Who's the better big man, Shaquille O'Neal or Hakeem Olajuwon?","Shaquille O'Neal","Hakeem Olajuwon"),
+  T("Who's the better center, Kareem Abdul-Jabbar or Wilt Chamberlain?","Kareem Abdul-Jabbar","Wilt Chamberlain"),
+  T("Who's the better Laker, Kobe Bryant or Magic Johnson?","Kobe Bryant","Magic Johnson"),
+  T("Who's the better shooter, Stephen Curry or Larry Bird?","Stephen Curry","Larry Bird"),
+  T("Who's the better point guard, Magic Johnson or Stephen Curry?","Magic Johnson","Stephen Curry"),
+  T("Who's the better power forward, Tim Duncan or Kevin Garnett?","Tim Duncan","Kevin Garnett"),
+  T("Who's the better scorer, Kevin Durant or Kobe Bryant?","Kevin Durant","Kobe Bryant"),
+  T("Who had the better peak, Shaq or Giannis?","Shaq","Giannis"),
+  T("Who's the better defender, Bill Russell or Hakeem Olajuwon?","Bill Russell","Hakeem Olajuwon"),
+  T("Is Nikola Jokic already a top 10 player of all time?","Top 10 already","Not yet"),
+  T("Who's the better small guard, Allen Iverson or Chris Paul?","Allen Iverson","Chris Paul"),
+  T("Who's the better international player, Dirk Nowitzki or Nikola Jokic?","Dirk Nowitzki","Nikola Jokic"),
+  T("Which team was better, the 96 Bulls or the 2017 Warriors?","96 Bulls","2017 Warriors"),
+  T("Who's the best coach ever, Phil Jackson or Gregg Popovich?","Phil Jackson","Gregg Popovich"),
+  T("Is Kobe a top 5 player of all time?","Top 5","Not top 5"),
+  T("Is on-ball defense more important than rim protection?","On-ball defense","Rim protection"),
+  T("Is Kawhi Leonard the best defender of all time?","Best ever","Someone else is"),
+  T("Is Kevin Durant an underrated defender?","Underrated","Rated fairly"),
+  T("Who's the better rim protector, Tim Duncan or David Robinson?","Tim Duncan","David Robinson")
  ],
  'Football':[
   T("Who's the better deep threat, Christian Watson or Jameson Williams?","Christian Watson","Jameson Williams"),
@@ -2832,7 +2870,25 @@ const BANK={
   T("Is the transfer portal good for players?","Good for players","Bad for the sport"),
   T("Should the NFL put a team in London?","Yes, a London team","Keep it in America"),
   T("Are quarterbacks overpaid compared to everyone else?","Overpaid","Worth every penny"),
-  T("Is the Heisman just a quarterback award now?","It's a QB award","Anyone can win")
+  T("Is the Heisman just a quarterback award now?","It's a QB award","Anyone can win"),
+  T("Who's the GOAT QB, Tom Brady or Patrick Mahomes?","Tom Brady","Patrick Mahomes"),
+  T("Who's the better QB, Peyton Manning or Tom Brady?","Peyton Manning","Tom Brady"),
+  T("Who's the better QB, Joe Montana or Peyton Manning?","Joe Montana","Peyton Manning"),
+  T("Who's the best running back ever, Barry Sanders or Walter Payton?","Barry Sanders","Walter Payton"),
+  T("Who's the better running back, Jim Brown or Emmitt Smith?","Jim Brown","Emmitt Smith"),
+  T("Who's the best receiver ever, Jerry Rice or Randy Moss?","Jerry Rice","Randy Moss"),
+  T("Who's the better receiver, Calvin Johnson or Larry Fitzgerald?","Calvin Johnson","Larry Fitzgerald"),
+  T("Who's the better tight end, Rob Gronkowski or Travis Kelce?","Rob Gronkowski","Travis Kelce"),
+  T("Who's the better linebacker, Lawrence Taylor or Ray Lewis?","Lawrence Taylor","Ray Lewis"),
+  T("Who's the better pass rusher, Reggie White or Aaron Donald?","Reggie White","Aaron Donald"),
+  T("Who's the better corner, Deion Sanders or Darrelle Revis?","Deion Sanders","Darrelle Revis"),
+  T("Who's the better safety, Ed Reed or Troy Polamalu?","Ed Reed","Troy Polamalu"),
+  T("Who's the best coach ever, Bill Belichick or Vince Lombardi?","Bill Belichick","Vince Lombardi"),
+  T("Who had the better peak, Cam Newton or Lamar Jackson?","Cam Newton","Lamar Jackson"),
+  T("Who's the better dual threat, Josh Allen or Lamar Jackson?","Josh Allen","Lamar Jackson"),
+  T("Is Brady's career even possible to match?","Someone can match it","It'll never be matched"),
+  T("Which dynasty was better, the 2000s Patriots or the 80s 49ers?","2000s Patriots","80s 49ers"),
+  T("Is Derrick Henry a top 5 running back of all time?","Top 5 all time","Not top 5")
  ],
  'Politics':[
   T("Do political parties bring us down as a people?","Parties divide us","Parties are necessary"),
@@ -2876,7 +2932,24 @@ const BANK={
   T("Who's the stronger 2028 Democrat, AOC or Pete Buttigieg?","AOC","Pete Buttigieg"),
   T("Who's the stronger 2028 Republican, Ron DeSantis or Vivek Ramaswamy?","Ron DeSantis","Vivek Ramaswamy"),
   T("Are celebrities good for politics?","Good for politics","Stay out of it"),
-  T("Should teens be taught personal finance instead of some history classes?","Teach finance","Keep history")
+  T("Should teens be taught personal finance instead of some history classes?","Teach finance","Keep history"),
+  T("Should the US defend Taiwan if China invades?","Defend Taiwan","Stay out of it"),
+  T("Is China or Russia the bigger threat to the US?","China","Russia"),
+  T("Is NATO still worth it for the US?","Still worth it","Not worth it anymore"),
+  T("Should Ukraine trade land for peace?","Trade land for peace","Don't give up land"),
+  T("Should the US stay out of conflicts in the Middle East?","Stay out","Stay involved"),
+  T("Should Israel and Palestine be two states or one?","Two states","One state"),
+  T("Is the UN still useful?","Still useful","Not useful anymore"),
+  T("Should the US pull its troops out of Europe?","Bring them home","Keep them there"),
+  T("Do economic sanctions actually work?","They work","They don't work"),
+  T("Will China pass the US as the world's top superpower?","China will pass the US","The US stays on top"),
+  T("Should the US buy Greenland?","Buy it","Leave it alone"),
+  T("Should the US get tough on Mexico's cartels with military force?","Use military force","Keep it to law enforcement"),
+  T("Is the European Union stronger together, or should countries leave like Britain did?","Stronger together","Leaving is better"),
+  T("Should India be a permanent member of the UN Security Council?","Give India a seat","Keep it as is"),
+  T("Should the US give foreign aid at all?","Keep giving aid","Stop foreign aid"),
+  T("Should the US stop selling weapons to Saudi Arabia over the war in Yemen?","Stop the sales","Keep selling"),
+  T("Should the US respond to Houthi attacks on Red Sea shipping with military strikes?","Strike back","Avoid military strikes")
  ],
  'Food':[
   T("Who has better wings, Wingstop or Buffalo Wild Wings?","Wingstop","Buffalo Wild Wings"),
@@ -2920,21 +2993,27 @@ const BANK={
   T("Should restaurants ban phones at the table?","Ban phones","Let people be"),
   T("Is street food better than restaurant food?","Street food","Restaurant food"),
   T("Are spicy food challenges fun or pointless?","Fun","Pointless"),
-  T("Is the dollar menu dead for good?","It's dead","It'll come back")
+  T("Is the dollar menu dead for good?","It's dead","It'll come back"),
+  T("Ribeye or filet mignon?","Ribeye","Filet mignon"),
+  T("Is well-done ever the right way to order a steak?","Sometimes it is","Never"),
+  T("Texas Roadhouse or LongHorn Steakhouse?","Texas Roadhouse","LongHorn Steakhouse"),
+  T("Are high-end steakhouses worth the price?","Worth it","Overpriced"),
+  T("Does steak sauce belong on a good steak?","It belongs","Let the steak speak"),
+  T("Is medium rare the best way to cook a steak?","Medium rare is best","Another way is better")
  ],
  'Popular Video Games':[
-  T("Did GTA 6 deserve Game of the Year?","It deserved it","Another game deserved it"),
+  T("Did GTA 6 deserve Game of the Year?","It deserved it","Another game deserved it","GTA"),
   T("Should remakes be allowed to win Game of the Year?","Remakes count","Only new games"),
   T("Is Hollow Knight: Silksong better than Hollow Knight?","Silksong","Hollow Knight"),
   T("Did Clair Obscur: Expedition 33 prove turn-based games are back?","Turn-based is back","It's a one-off"),
-  T("Which is the better hero shooter, Marvel Rivals or Overwatch 2?","Marvel Rivals","Overwatch 2"),
+  T("Which is the better hero shooter, Marvel Rivals or Overwatch 2?","Marvel Rivals","Overwatch 2",["Marvel Rivals","Overwatch"]),
   T("Which is the better extraction shooter, Arc Raiders or Escape from Tarkov?","Arc Raiders","Escape from Tarkov"),
-  T("Valorant or Counter-Strike 2?","Valorant","Counter-Strike 2"),
-  T("Apex Legends or Warzone?","Apex Legends","Warzone"),
+  T("Valorant or Counter-Strike 2?","Valorant","Counter-Strike 2","Valorant"),
+  T("Apex Legends or Warzone?","Apex Legends","Warzone","Apex Legends"),
   T("Which FromSoftware game is better, Elden Ring or Sekiro?","Elden Ring","Sekiro"),
   T("Is the Nintendo Switch 2 worth buying?","Worth it","Not worth it"),
   T("Is $80 too much for a new game?","Too much","Fair price"),
-  T("Is Roblox safe enough for kids?","Safe enough","Not safe enough"),
+  T("Is Roblox safe enough for kids?","Safe enough","Not safe enough","Roblox"),
   T("Should loot boxes be banned for players under 18?","Ban them","Leave them"),
   T("Is PC gaming better than console gaming?","PC","Console"),
   T("Should esports be in the Olympics?","Add esports","Keep them out"),
@@ -2954,9 +3033,9 @@ const BANK={
   T("Is Fortnite better with building or Zero Build?","Building","Zero Build"),
   T("Is Minecraft the best game ever made?","Best ever","Not the best"),
   T("Should games launch finished instead of fixed with patches?","Launch finished","Patches are fine"),
-  T("Is GTA Online better than GTA story mode?","Online","Story mode"),
+  T("Is GTA Online better than GTA story mode?","Online","Story mode","GTA"),
   T("Are open-world games too big now?","Too big","Bigger is better"),
-  T("Halo or Gears of War?","Halo","Gears of War"),
+  T("Halo or Gears of War?","Halo","Gears of War","Halo"),
   T("Is Skyrim overrated?","Overrated","Deserves the hype"),
   T("Is Xbox Game Pass good for gaming?","Good for gaming","Bad for developers"),
   T("Is mobile gaming real gaming?","Real gaming","Not real gaming"),
@@ -2964,70 +3043,243 @@ const BANK={
   T("Should parents limit kids' gaming time?","Set limits","Let them play"),
   T("Should game developers unionize?","Unionize","No unions"),
   T("Are remakes better than brand new games?","Remakes","New games"),
-  T("Is Death Stranding 2 a masterpiece?","Masterpiece","Overrated")
+  T("Is Death Stranding 2 a masterpiece?","Masterpiece","Overrated"),
+  T("Which is better, DOOM (2016) or DOOM Eternal?","DOOM (2016)","DOOM Eternal"),
+  T("Who would win, the Doom Slayer or Master Chief?","The Doom Slayer","Master Chief","Halo"),
+  T("Which is the best Batman game, Arkham Knight or Arkham City?","Arkham Knight","Arkham City"),
+  T("Did the Batmobile make Arkham Knight better?","Made it better","Made it worse"),
+  T("Is GTA 6 better than GTA 5?","GTA 6","GTA 5","GTA"),
+  T("Which has the better story, GTA 5 or GTA 6?","GTA 5","GTA 6","GTA"),
+  T("Who's the better GTA 5 protagonist, Michael or Trevor?","Michael","Trevor","GTA"),
+  T("Who's the better GTA 6 lead, Lucia or Jason?","Lucia","Jason","GTA"),
+  T("Which map is better, GTA 6's Leonida or GTA 5's Los Santos?","Leonida","Los Santos","GTA"),
+  T("Is having two leads better than three, like GTA 5 had?","Two leads","Three leads","GTA"),
+  T("Did GTA Online stop GTA 5 from getting story DLC?","Online took it away","Online was worth it","GTA"),
+  T("Are GTA 5 and GTA 6 too violent for teenagers?","Too violent","Fine for teens","GTA"),
+  T("Is GTA 5 still worth playing now that GTA 6 is out?","Still worth it","Move on to GTA 6","GTA"),
+  T("Is GTA 6 the best open world ever made?","Best ever","Another is better","GTA"),
+  T("Should GTA 6 get story DLC instead of focusing on Online?","Story DLC","Focus on Online","GTA"),
+  T("Is GTA 5 overrated?","Overrated","Deserves the hype","GTA"),
+  T("Which game has the better heists, GTA 5 or GTA 6?","GTA 5","GTA 6","GTA"),
+  T("Which has the better multiplayer, Halo 2 or Halo 3?","Halo 2","Halo 3","Halo"),
+  T("Which has the better campaign, Halo 3 or Halo: Reach?","Halo 3","Halo: Reach","Halo"),
+  T("Did 343 Industries do right by Halo?","They did right by it","They let fans down","Halo"),
+  T("Is Halo Infinite underrated?","Underrated","Rated fairly","Halo"),
+  T("Who's the better character, Master Chief or the Arbiter?","Master Chief","The Arbiter","Halo"),
+  T("Was playing as the Arbiter in Halo 2 a good idea?","Great idea","Should've been all Chief","Halo"),
+  T("Is putting Halo on PlayStation good for the series?","Good for Halo","Keep it on Xbox","Halo"),
+  T("Is Halo's best era behind it?","Best era is over","Halo can come back","Halo"),
+  T("Is the Halo TV show worth watching?","Worth watching","Skip it","Halo"),
+  T("Who's the better Halo villain, the Gravemind or the Prophet of Truth?","The Gravemind","The Prophet of Truth","Halo"),
+  T("Is Halo the most important console shooter ever?","Most important","Another shooter is","Halo"),
+  T("Should Master Chief ever show his face?","Show it","Keep the helmet on","Halo"),
+  T("Is Halo 3: ODST underrated?","Underrated","Rated fairly","Halo"),
+  T("Who's the better duelist, Jett or Reyna?","Jett","Reyna","Valorant"),
+  T("Who's the better controller, Omen or Brimstone?","Omen","Brimstone","Valorant"),
+  T("Is Valorant more about aim or strategy?","Aim","Strategy","Valorant"),
+  T("Who's the better initiator, Sova or Fade?","Sova","Fade","Valorant"),
+  T("Which map is better, Ascent or Bind?","Ascent","Bind","Valorant"),
+  T("Which rifle is better, the Vandal or the Phantom?","Vandal","Phantom","Valorant"),
+  T("Is the Operator too strong?","Too strong","It's balanced","Valorant"),
+  T("Is Valorant's ranked system fair?","Fair","Needs fixing","Valorant"),
+  T("Is Vanguard anti-cheat worth the privacy trade-off?","Worth it","Too invasive","Valorant"),
+  T("Is Valorant esports better to watch than Counter-Strike esports?","Valorant","Counter-Strike","Valorant"),
+  T("Are Valorant skins worth the money?","Worth it","Waste of money","Valorant"),
+  T("Should Riot release new agents less often?","Slow down","Keep them coming","Valorant"),
+  T("Is Valorant's community more toxic than other shooters'?","More toxic","No worse than others","Valorant"),
+  T("Is Valorant harder to learn than other shooters?","Harder","About the same","Valorant"),
+  T("Was Overwatch 1 better than Overwatch 2?","Overwatch 1","Overwatch 2","Overwatch"),
+  T("Should Overwatch be 5v5 or 6v6?","5v5","6v6","Overwatch"),
+  T("Who's the better support, Ana or Kiriko?","Ana","Kiriko","Overwatch"),
+  T("Who's the better tank, Reinhardt or Winston?","Reinhardt","Winston","Overwatch"),
+  T("Who's the better DPS, Genji or Tracer?","Genji","Tracer","Overwatch"),
+  T("Is Mercy good for Overwatch?","Good for the game","Bad for the game","Overwatch"),
+  T("Was canceling Overwatch 2's story mode the right call?","Right call","Wrong call","Overwatch"),
+  T("Should Overwatch use role queue or open queue?","Role queue","Open queue","Overwatch"),
+  T("Does Overwatch have better hero design than Marvel Rivals?","Overwatch","Marvel Rivals",["Overwatch","Marvel Rivals"]),
+  T("Is Overwatch past its peak?","Past its peak","Still going strong","Overwatch"),
+  T("Did the Overwatch League fail because of the game or the format?","The game","The format","Overwatch"),
+  T("Are hero bans good for Overwatch?","Good for it","Bad for it","Overwatch"),
+  T("Is a battle pass better than loot boxes?","Battle pass","Loot boxes","Overwatch"),
+  T("Should one-shot heroes like Widowmaker exist?","Keep them","Remove one-shots","Overwatch"),
+  T("Who's the better legend, Wraith or Pathfinder?","Wraith","Pathfinder","Apex Legends"),
+  T("Is Apex Legends better than Fortnite?","Apex Legends","Fortnite","Apex Legends"),
+  T("Which map is better, Kings Canyon or World's Edge?","Kings Canyon","World's Edge","Apex Legends"),
+  T("Does Apex have the best movement of any shooter?","Best movement","Another game does it better","Apex Legends"),
+  T("Are duos better than trios in Apex?","Duos","Trios","Apex Legends"),
+  T("Is Titanfall 2 better than Apex Legends?","Titanfall 2","Apex Legends","Apex Legends"),
+  T("Should Respawn make Titanfall 3 instead of more Apex?","Make Titanfall 3","Keep building Apex","Apex Legends"),
+  T("Which gun is better, the R-301 or the Flatline?","R-301","Flatline","Apex Legends"),
+  T("Is Apex too hard for new players?","Too hard","Worth learning","Apex Legends"),
+  T("Is Apex ranked fair?","Fair","Needs fixing","Apex Legends"),
+  T("Should Apex add a permanent solo mode?","Add solos","Squads only","Apex Legends"),
+  T("Is Apex Legends past its prime?","Past its prime","Still at its best","Apex Legends"),
+  T("Who's the better support legend, Lifeline or Gibraltar?","Lifeline","Gibraltar","Apex Legends"),
+  T("Are Apex heirlooms worth the price?","Worth it","Rip-off","Apex Legends"),
+  T("Is Roblox a game or a platform?","A game","A platform","Roblox"),
+  T("Should Roblox creators get a bigger cut of the money?","Bigger cut","Current cut is fair","Roblox"),
+  T("Which is the better Roblox game, Blox Fruits or Grow a Garden?","Blox Fruits","Grow a Garden","Roblox"),
+  T("Which is better, Adopt Me! or Brookhaven?","Adopt Me!","Brookhaven","Roblox"),
+  T("Is Robux worth the money?","Worth it","Waste of money","Roblox"),
+  T("Are Roblox's age checks for chat a good idea?","Good idea","Goes too far","Roblox"),
+  T("Is Roblox just for kids?","Just for kids","Fun at any age","Roblox"),
+  T("Can Roblox teach kids real coding skills?","Real skills","Just a game","Roblox"),
+  T("Which Roblox horror game is better, Doors or Piggy?","Doors","Piggy","Roblox"),
+  T("Is Roblox better than Minecraft?","Roblox","Minecraft","Roblox"),
+  T("Should Roblox ban pay-to-win games?","Ban them","Let creators decide","Roblox"),
+  T("Are Roblox's graphics holding it back?","Holding it back","They're part of the charm","Roblox"),
+  T("Is Roblox the best place for new game developers to start?","Best place to start","Start somewhere else","Roblox"),
+  T("Was old Roblox better than Roblox now?","Old Roblox","Roblox now","Roblox"),
+  T("Who's the better Strategist, Luna Snow or Mantis?","Luna Snow","Mantis","Marvel Rivals"),
+  T("Who's the better Vanguard, Doctor Strange or Magneto?","Doctor Strange","Magneto","Marvel Rivals"),
+  T("Who's the better Duelist, Hela or Hawkeye?","Hela","Hawkeye","Marvel Rivals"),
+  T("Are team-up abilities good for Marvel Rivals?","Good for it","Bad for balance","Marvel Rivals"),
+  T("Is Marvel Rivals too easy compared to other shooters?","Too easy","Easy to learn, hard to master","Marvel Rivals"),
+  T("Should Marvel Rivals add role queue?","Add role queue","Keep open queue","Marvel Rivals"),
+  T("Are destructible maps good for Marvel Rivals?","They add strategy","They're just chaos","Marvel Rivals"),
+  T("Will Marvel Rivals still be big in two years?","Still big","It'll fade","Marvel Rivals"),
+  T("Is Jeff the Land Shark overrated?","Overrated","Rated fairly","Marvel Rivals"),
+  T("Is Marvel Rivals ranked fair?","Fair","Needs fixing","Marvel Rivals"),
+  T("Does Marvel Rivals add new heroes too fast?","Too fast","Right pace","Marvel Rivals"),
+  T("Is Marvel Rivals the best Marvel thing right now?","Best Marvel thing","The movies or comics are","Marvel Rivals"),
+  T("Are Marvel Rivals skins worth buying?","Worth it","Waste of money","Marvel Rivals"),
+  T("Who's the better flying Duelist, Iron Man or Storm?","Iron Man","Storm","Marvel Rivals")
  ],
  'Anime':[
-  T("Who's stronger, Luffy or Naruto?","Luffy","Naruto"),
+  T("Who's stronger, Luffy or Naruto?","Luffy","Naruto",["Naruto","One Piece"]),
   T("Who would win, Goku or Saitama?","Goku","Saitama"),
-  T("Who would win, Gojo or Madara?","Gojo","Madara"),
-  T("Who's the better rival, Vegeta or Sasuke?","Vegeta","Sasuke"),
-  T("Who's the more inspiring main character, Naruto or Thorfinn?","Naruto","Thorfinn"),
+  T("Who would win, Gojo or Shanks?","Gojo","Shanks",["Jujutsu Kaisen","One Piece"]),
+  T("Who's the better rival, Vegeta or Sasuke?","Vegeta","Sasuke","Naruto"),
+  T("Who's the more inspiring main character, Naruto or Thorfinn?","Naruto","Thorfinn",["Naruto","Vinland Saga"]),
   T("Was Light justified in how he used the Death Note?","Light was justified","Light was a murderer"),
   T("Who's the smarter genius, Light or L?","Light","L"),
-  T("Was Eren right to start the Rumbling?","Eren was right","Eren was wrong"),
-  T("Is Eren Yeager a hero or a villain?","Hero","Villain"),
-  T("Was the Attack on Titan ending good?","It was good","It was bad"),
-  T("Was Itachi a hero?","Itachi was a hero","Itachi failed his clan"),
-  T("Did Naruto talk Pain out of his plan too easily?","Too easy","It made sense"),
-  T("Is Gon a good protagonist?","Great protagonist","Frustrating protagonist"),
-  T("Is Meruem the best villain arc in anime?","Meruem is the best","Another villain is better"),
-  T("Was Killua a better friend to Gon than Gon was to him?","Killua was the better friend","They were equal"),
-  T("Is Askeladd a good person?","He's a good person","He's a bad person"),
-  T("Does One Piece deserve its reputation as the greatest manga ever?","It deserves it","It's overrated"),
-  T("Was Gojo's death handled well in Jujutsu Kaisen?","It was handled well","It was wasted"),
+  T("Was Eren right to start the Rumbling?","Eren was right","Eren was wrong","Attack on Titan"),
+  T("Is Eren Yeager a hero or a villain?","Hero","Villain","Attack on Titan"),
+  T("Was the Attack on Titan ending good?","It was good","It was bad","Attack on Titan"),
+  T("Was Itachi a hero?","Itachi was a hero","Itachi failed his clan","Naruto"),
+  T("Is Naruto's Talk no Jutsu a cop-out?","It's a cop-out","It's earned","Naruto"),
+  T("Is Gon a good protagonist?","Great protagonist","Frustrating protagonist","Hunter x Hunter"),
+  T("Is Meruem the best villain arc in anime?","Meruem is the best","Another villain is better","Hunter x Hunter"),
+  T("Was Killua a better friend to Gon than Gon was to him?","Killua was the better friend","They were equal","Hunter x Hunter"),
+  T("Is Askeladd a good person?","He's a good person","He's a bad person","Vinland Saga"),
+  T("Does One Piece deserve its reputation as the greatest manga ever?","It deserves it","It's overrated","One Piece"),
+  T("Was Gojo's death handled well in Jujutsu Kaisen?","It was handled well","It was wasted","Jujutsu Kaisen"),
   T("Is Dragon Ball Z still the best shonen ever?","DBZ is the best","Newer shonen are better"),
-  T("Is Sukuna the scariest villain in shonen?","Sukuna is scariest","Someone else is scarier"),
+  T("Is Sukuna the scariest villain in shonen?","Sukuna is scariest","Someone else is scarier","Jujutsu Kaisen"),
   T("Is Mob Psycho 100 better than One Punch Man?","Mob Psycho 100","One Punch Man"),
   T("Is sub better than dub?","Sub","Dub"),
   T("Does anime need filler?","Filler has a place","Cut all filler"),
   T("Is anime better than Western cartoons?","Anime","Western cartoons"),
   T("Is Frieren the best anime of the decade?","Best of the decade","Something else is"),
-  T("Who's stronger, Ichigo or Naruto?","Ichigo","Naruto"),
-  T("Who's the better swordsman, Zoro or Kenpachi?","Zoro","Kenpachi"),
-  T("Who's more important to the Straw Hats, Zoro or Sanji?","Zoro","Sanji"),
-  T("Who's the better fighter, Levi or Mikasa?","Levi","Mikasa"),
-  T("Who's the better teacher, Kakashi or Jiraiya?","Kakashi","Jiraiya"),
-  T("Who's the best anime villain, Madara or Aizen?","Madara","Aizen"),
+  T("Who's stronger, Ichigo or Naruto?","Ichigo","Naruto","Naruto"),
+  T("Who's the better swordsman, Zoro or Kenpachi?","Zoro","Kenpachi","One Piece"),
+  T("Who's more important to the Straw Hats, Zoro or Sanji?","Zoro","Sanji","One Piece"),
+  T("Who's the better fighter, Levi or Mikasa?","Levi","Mikasa","Attack on Titan"),
+  T("Who's the better teacher, Kakashi or Jiraiya?","Kakashi","Jiraiya","Naruto"),
+  T("Who's the best anime villain, Madara or Aizen?","Madara","Aizen","Naruto"),
   T("Who's the smarter mastermind, Light or Lelouch?","Light","Lelouch"),
   T("Was Lelouch justified?","Justified","Not justified"),
   T("Is Chainsaw Man overrated?","Overrated","Deserves the hype"),
   T("Is Solo Leveling great or generic?","Great","Generic"),
   T("Is Demon Slayer carried by its animation?","Carried by animation","Great story too"),
   T("Did My Hero Academia stick the landing?","Great ending","Weak ending"),
-  T("Who's the better protagonist, Tanjiro or Yuji?","Tanjiro","Yuji"),
-  T("Is Vinland Saga season 2 better than season 1?","Season 2","Season 1"),
-  T("Which power system is better, Nen or Chakra?","Nen","Chakra"),
+  T("Who's the better protagonist, Tanjiro or Yuji?","Tanjiro","Yuji","Jujutsu Kaisen"),
+  T("Is Vinland Saga season 2 better than season 1?","Season 2","Season 1","Vinland Saga"),
+  T("Which power system is better, Nen or Chakra?","Nen","Chakra",["Hunter x Hunter","Naruto"]),
   T("Has isekai ruined anime?","Ruined it","Isekai is fine"),
-  T("Is the manga always better than the anime?","Manga","Anime"),
-  T("Is JoJo's Bizarre Adventure overrated?","Overrated","Deserves it"),
-  T("Who's the more tragic character, Kaneki or Eren?","Kaneki","Eren"),
+  T("Who's the better captain, Luffy or Whitebeard?","Luffy","Whitebeard","One Piece"),
+  T("Who's the better dad, Goku or Ging?","Goku","Ging","Hunter x Hunter"),
+  T("Who's the more tragic character, Kaneki or Eren?","Kaneki","Eren","Attack on Titan"),
   T("Is Subaru from Re:Zero a good protagonist?","Good protagonist","Bad protagonist"),
-  T("Is Evangelion overrated?","Overrated","A masterpiece")
+  T("Is Evangelion overrated?","Overrated","A masterpiece"),
+  T("Did Sasuke deserve to be forgiven?","He deserved it","He didn't","Naruto"),
+  T("Does Konoha deserve Naruto's loyalty?","It deserves it","It doesn't","Naruto"),
+  T("Who's more to blame for the war in Attack on Titan, Marley or Eldia?","Marley","Eldia","Attack on Titan"),
+  T("Did Gojo's 'throughout heaven and earth' attitude make him a bad teacher?","Bad teacher","Great teacher","Jujutsu Kaisen"),
+  T("Did Kakashi favor Sasuke over Naruto?","He favored Sasuke","He treated them fairly","Naruto"),
+  T("Did Kakashi neglect Sakura?","He neglected her","He did right by her","Naruto"),
+  T("Could Kakashi have stopped Sasuke from leaving the village?","He could have","Nothing could stop Sasuke","Naruto"),
+  T("Who was the better Hokage, Hashirama or Tobirama?","Hashirama","Tobirama","Naruto"),
+  T("Was Hiruzen a good Hokage?","Good Hokage","He failed the village","Naruto"),
+  T("Who's the better villain, Pain or Obito?","Pain","Obito","Naruto"),
+  T("Was Obito redeemed by the end?","Redeemed","Not redeemed","Naruto"),
+  T("Should Sakura have ended up with Sasuke?","Right ending","Wrong ending","Naruto"),
+  T("Is Boruto a worthy sequel to Naruto?","Worthy sequel","Not worthy","Naruto"),
+  T("Is Shippuden better than the original Naruto?","Shippuden","Original Naruto","Naruto"),
+  T("Who's the better villain, Doflamingo or Kaido?","Doflamingo","Kaido","One Piece"),
+  T("Is Marineford the best arc in One Piece?","Marineford","Another arc is better","One Piece"),
+  T("Which arc is better, Enies Lobby or Wano?","Enies Lobby","Wano","One Piece"),
+  T("Was Ace's death the right call for the story?","Right call","Wrong call","One Piece"),
+  T("Was Gear 5 the right direction for Luffy?","Right direction","Too goofy","One Piece"),
+  T("Was the Wano arc too long?","Too long","Worth the length","One Piece"),
+  T("Who's the better admiral, Akainu or Kizaru?","Akainu","Kizaru","One Piece"),
+  T("Who's the better Yonko, Kaido or Big Mom?","Kaido","Big Mom","One Piece"),
+  T("Is Usopp underrated?","Underrated","Rated fairly","One Piece"),
+  T("Should you watch the One Piece anime or read the manga?","Watch the anime","Read the manga","One Piece"),
+  T("Is Blackbeard the best villain in One Piece?","Blackbeard","Someone else is","One Piece"),
+  T("Is Netflix's live-action One Piece worth watching?","Worth watching","Stick to the anime","One Piece"),
+  T("Who's the better leader, Erwin or Hange?","Erwin","Hange","Attack on Titan"),
+  T("Should Levi have saved Erwin or Armin?","Erwin","Armin","Attack on Titan"),
+  T("Is Reiner more villain or victim?","Villain","Victim","Attack on Titan"),
+  T("Was Zeke's plan better than the Rumbling?","Zeke's plan","The Rumbling","Attack on Titan"),
+  T("Did Eren really have a choice?","He had a choice","Fate decided for him","Attack on Titan"),
+  T("Is Attack on Titan the greatest anime ever?","Greatest ever","Another anime is","Attack on Titan"),
+  T("Was Floch right about Paradis?","Floch was right","Floch was wrong","Attack on Titan"),
+  T("Did Mikasa make the right choice at the end?","Right choice","Wrong choice","Attack on Titan"),
+  T("Which is better, Attack on Titan season 1 or the final season?","Season 1","The final season","Attack on Titan"),
+  T("Was Grisha Yeager a good father?","Good father","Bad father","Attack on Titan"),
+  T("Which arc is better, Chimera Ant or Yorknew City?","Chimera Ant","Yorknew City","Hunter x Hunter"),
+  T("Who's the better villain, Hisoka or Chrollo?","Hisoka","Chrollo","Hunter x Hunter"),
+  T("Would Killua make a better main character than Gon?","Killua","Gon","Hunter x Hunter"),
+  T("Did Gon go too far against Pitou?","Went too far","It was justified","Hunter x Hunter"),
+  T("Is Kurapika's revenge justified?","Justified","It's consuming him","Hunter x Hunter"),
+  T("Who's the better mentor, Bisky or Wing?","Bisky","Wing","Hunter x Hunter"),
+  T("Was Netero's final move against Meruem the right call?","Right call","Wrong call","Hunter x Hunter"),
+  T("Is Ging a bad father?","Bad father","Gave Gon what he needed","Hunter x Hunter"),
+  T("Which Hunter x Hunter is better, 1999 or 2011?","1999","2011","Hunter x Hunter"),
+  T("Is Meruem and Komugi's ending the best scene in Hunter x Hunter?","Best scene","Another scene is","Hunter x Hunter"),
+  T("Is the Greed Island arc underrated?","Underrated","Rated fairly","Hunter x Hunter"),
+  T("Who's stronger, Killua or Kurapika?","Killua","Kurapika","Hunter x Hunter"),
+  T("Who's stronger at full power, Gojo or Sukuna?","Gojo","Sukuna","Jujutsu Kaisen"),
+  T("Is Yuji a good main character?","Good main character","Overshadowed","Jujutsu Kaisen"),
+  T("Who's the better protagonist, Yuta or Yuji?","Yuta","Yuji","Jujutsu Kaisen"),
+  T("Is Megumi wasted as a character?","Wasted","Used well","Jujutsu Kaisen"),
+  T("Did Jujutsu Kaisen stick the landing?","Great ending","Weak ending","Jujutsu Kaisen"),
+  T("Is Shibuya the best arc in modern shonen?","Best arc","Another arc is","Jujutsu Kaisen"),
+  T("Was Geto right about non-sorcerers?","Geto had a point","Geto was wrong","Jujutsu Kaisen"),
+  T("Who's the better teacher, Gojo or Nanami?","Gojo","Nanami","Jujutsu Kaisen"),
+  T("Who would win, Toji or Maki?","Toji","Maki","Jujutsu Kaisen"),
+  T("Is Jujutsu Kaisen better than Demon Slayer?","Jujutsu Kaisen","Demon Slayer","Jujutsu Kaisen"),
+  T("Who's the better villain, Mahito or Sukuna?","Mahito","Sukuna","Jujutsu Kaisen"),
+  T("Is the Jujutsu Kaisen anime better than the manga?","The anime","The manga","Jujutsu Kaisen"),
+  T("Is Thorfinn's change to pacifism believable?","Believable","Too much of a stretch","Vinland Saga"),
+  T("Who's the better character, Askeladd or Thorkell?","Askeladd","Thorkell","Vinland Saga"),
+  T("Was Askeladd a good father figure to Thorfinn?","Good father figure","Bad influence","Vinland Saga"),
+  T("Was Canute's change into a hard king the right choice?","Right choice","He lost his way","Vinland Saga"),
+  T("Who's the better warrior, Thors or Thorkell?","Thors","Thorkell","Vinland Saga"),
+  T("Is Vinland Saga better than Attack on Titan?","Vinland Saga","Attack on Titan",["Vinland Saga","Attack on Titan"]),
+  T("Is 'I have no enemies' a realistic way to live?","Realistic","Too idealistic","Vinland Saga"),
+  T("Is the farm arc too slow?","Too slow","Paced right","Vinland Saga"),
+  T("Was Einar right to hate Thorfinn at first?","He was right","It was unfair","Vinland Saga"),
+  T("Who's the better protagonist, Thorfinn or Eren?","Thorfinn","Eren",["Vinland Saga","Attack on Titan"]),
+  T("Did Thorfinn deserve forgiveness for his past?","He deserved it","He didn't","Vinland Saga"),
+  T("Who's the better leader, Askeladd or Canute?","Askeladd","Canute","Vinland Saga"),
+  T("Is Vinland Saga underrated?","Underrated","Rated fairly","Vinland Saga")
  ],
  'Superheroes':[
-  T("Who would win, Batman or Superman?","Batman","Superman"),
-  T("Who would win, Thor or Superman?","Thor","Superman"),
-  T("Who's the better genius, Iron Man or Batman?","Iron Man","Batman"),
-  T("Who's the better Spider-Man, Tobey Maguire or Tom Holland?","Tobey Maguire","Tom Holland"),
-  T("Who was right in Civil War, Cap or Iron Man?","Captain America","Iron Man"),
+  T("Who would win, Batman or Superman?","Batman","Superman",["Batman","Superman"]),
+  T("Who would win, Thor or Superman?","Thor","Superman","Superman"),
+  T("Who's the better genius, Iron Man or Batman?","Iron Man","Batman",["Iron Man","Batman"]),
+  T("Who's the better Spider-Man, Tobey Maguire or Tom Holland?","Tobey Maguire","Tom Holland","Spider-Man"),
+  T("Who was right in Civil War, Cap or Iron Man?","Captain America","Iron Man","Iron Man"),
   T("Was Killmonger right?","Killmonger had a point","Killmonger was wrong"),
   T("Was Thanos right?","Thanos had a point","Thanos was wrong"),
-  T("Should Batman kill the Joker?","Kill him","Never cross the line"),
-  T("Is Batman actually helping Gotham?","He helps Gotham","He makes it worse"),
-  T("Is Superman boring because he's too powerful?","He's boring","He's interesting"),
+  T("Should Batman kill the Joker?","Kill him","Never cross the line","Batman"),
+  T("Is Batman actually helping Gotham?","He helps Gotham","He makes it worse","Batman"),
+  T("Is Superman boring because he's too powerful?","He's boring","He's interesting","Superman"),
   T("Was Magneto right about humans?","Magneto was right","Professor X was right"),
-  T("Is Homelander the scariest superhero ever written?","Homelander is scariest","Someone else is scarier"),
-  T("Is Omni-Man a better villain than Homelander?","Omni-Man","Homelander"),
+  T("Is Homelander the scariest superhero ever written?","Homelander is scariest","Someone else is scarier","The Boys"),
+  T("Is Omni-Man a better villain than Homelander?","Omni-Man","Homelander","The Boys"),
   T("Who's the better villain, the Joker or Thanos?","The Joker","Thanos"),
   T("Is Deadpool a hero?","He's a hero","He's an antihero at best"),
   T("Who's the better team, the Avengers or the Justice League?","The Avengers","The Justice League"),
@@ -3036,29 +3288,78 @@ const BANK={
   T("Which is better, Marvel or DC?","Marvel","DC"),
   T("Would superheroes make the real world better?","Better","Worse"),
   T("Should superheroes have to reveal their identities to the government?","Register them","Let them stay secret"),
-  T("Is Spider-Man the most relatable superhero?","Spider-Man","Someone else"),
-  T("Who would win, Wolverine or Batman?","Wolverine","Batman"),
+  T("Is Spider-Man the most relatable superhero?","Spider-Man","Someone else","Spider-Man"),
+  T("Who would win, Wolverine or Batman?","Wolverine","Batman","Batman"),
   T("Who would win, Hulk or Thor?","Hulk","Thor"),
-  T("Who has the better villains, Spider-Man or Batman?","Spider-Man","Batman"),
+  T("Who has the better villains, Spider-Man or Batman?","Spider-Man","Batman",["Spider-Man","Batman"]),
   T("Who's stronger, Doctor Strange or Scarlet Witch?","Doctor Strange","Scarlet Witch"),
   T("Is Wanda a villain?","Villain","Victim"),
   T("Is Captain America the best Avenger?","Best Avenger","Someone else is"),
-  T("Was Tony Stark a good mentor to Peter Parker?","Good mentor","Bad mentor"),
-  T("Is Invincible better than The Boys?","Invincible","The Boys"),
-  T("Does Batman count as a superhero without powers?","He's a superhero","He's just a rich vigilante"),
+  T("Was Tony Stark a good mentor to Peter Parker?","Good mentor","Bad mentor",["Iron Man","Spider-Man"]),
+  T("Is Invincible better than The Boys?","Invincible","The Boys","The Boys"),
+  T("Does Batman count as a superhero without powers?","He's a superhero","He's just a rich vigilante","Batman"),
   T("Should superheroes pay for the damage they cause?","Make them pay","They save more than they break"),
-  T("Is Venom a hero?","Hero","Villain"),
-  T("Who's the better Joker, Heath Ledger or Joaquin Phoenix?","Heath Ledger","Joaquin Phoenix"),
-  T("Is The Dark Knight the best superhero movie ever?","Best ever","Another is better"),
-  T("Which is better, Into the Spider-Verse or Across the Spider-Verse?","Into the Spider-Verse","Across the Spider-Verse"),
-  T("Who's the better Superman, Henry Cavill or David Corenswet?","Henry Cavill","David Corenswet"),
+  T("Is Venom a hero?","Hero","Villain","Spider-Man"),
+  T("Who's the better Joker, Heath Ledger or Joaquin Phoenix?","Heath Ledger","Joaquin Phoenix","Batman"),
+  T("Is The Dark Knight the best superhero movie ever?","Best ever","Another is better","Batman"),
+  T("Which is better, Into the Spider-Verse or Across the Spider-Verse?","Into the Spider-Verse","Across the Spider-Verse","Spider-Man"),
+  T("Who's the better Superman, Henry Cavill or David Corenswet?","Henry Cavill","David Corenswet","Superman"),
   T("Will Avengers: Doomsday save the MCU?","It'll save it","Too late"),
   T("Is Professor X actually a good guy?","Good guy","Manipulator"),
   T("Are antiheroes better than classic heroes?","Antiheroes","Classic heroes"),
   T("Is Daredevil the best Marvel show?","Best show","Another is better"),
   T("Are superhero movies real cinema?","Real cinema","Theme park rides"),
   T("Was Ozymandias right in Watchmen?","Ozymandias was right","He was wrong"),
-  T("Is Superman's boy scout attitude outdated?","Outdated","Timeless")
+  T("Is Superman's boy scout attitude outdated?","Outdated","Timeless","Superman"),
+  T("Who would win in a fight, Batman or Iron Man?","Batman","Iron Man",["Batman","Iron Man"]),
+  T("Who's the best Robin, Dick Grayson or Jason Todd?","Dick Grayson","Jason Todd","Batman"),
+  T("Who's the better Batman, Christian Bale or Robert Pattinson?","Christian Bale","Robert Pattinson","Batman"),
+  T("Is Batman the real person and Bruce Wayne the mask?","Batman is the real him","Bruce is the real him","Batman"),
+  T("Is the Joker Batman's best villain?","The Joker","Another villain","Batman"),
+  T("Is Batman: The Animated Series the best version of Batman?","Best version","Another is better","Batman"),
+  T("Who's the better Superman villain, Lex Luthor or Darkseid?","Lex Luthor","Darkseid","Superman"),
+  T("Is Man of Steel a good Superman movie?","Great Superman movie","Misses the point","Superman"),
+  T("Was Superman killing Zod in Man of Steel the right call?","Right call","Wrong call","Superman"),
+  T("Is Homelander just an evil Superman?","Just an evil copy","His own character",["Superman","The Boys"]),
+  T("Who's the better Superman, Christopher Reeve or Henry Cavill?","Christopher Reeve","Henry Cavill","Superman"),
+  T("Did Superman have a point in Injustice?","He had a point","He went too far","Superman"),
+  T("Who matters more to Superman, Lois Lane or the Kents?","Lois Lane","The Kents","Superman"),
+  T("Is kryptonite a lazy weakness?","Lazy","It works","Superman"),
+  T("Is Superman the greatest superhero ever?","Greatest ever","Someone else is","Superman"),
+  T("Is Smallville the best live-action Superman story?","Smallville","The movies","Superman"),
+  T("Should Superman stay out of human politics?","Stay out","Step in","Superman"),
+  T("Was Tony Stark's sacrifice in Endgame the right ending?","Right ending","He should have lived","Iron Man"),
+  T("Is Iron Man the best MCU hero?","Best MCU hero","Someone else is","Iron Man"),
+  T("Is Tony Stark to blame for Ultron?","To blame","Not to blame","Iron Man"),
+  T("Is Tony Stark a hero without the suit?","Still a hero","The suit makes him","Iron Man"),
+  T("Who's the better genius, Tony Stark or Shuri?","Tony Stark","Shuri","Iron Man"),
+  T("Is Iron Man (2008) the best MCU movie?","Best MCU movie","Another is better","Iron Man"),
+  T("Who would win, Iron Man or Captain America?","Iron Man","Captain America","Iron Man"),
+  T("Does Iron Man have weak villains?","Weak villains","They're fine","Iron Man"),
+  T("Was Tony Stark a good role model?","Good role model","Bad role model","Iron Man"),
+  T("Who's the better Avengers leader, Iron Man or Captain America?","Iron Man","Captain America","Iron Man"),
+  T("Was the Mandarin twist in Iron Man 3 a good idea?","Good idea","Bad idea","Iron Man"),
+  T("Who's the better Spider-Man, Peter Parker or Miles Morales?","Peter Parker","Miles Morales","Spider-Man"),
+  T("Who's the better Spider-Man, Andrew Garfield or Tom Holland?","Andrew Garfield","Tom Holland","Spider-Man"),
+  T("Is Spider-Man 2 (2004) the best Spider-Man movie?","Best Spider-Man movie","Another is better","Spider-Man"),
+  T("Who's the better Spider-Man villain, Green Goblin or Doctor Octopus?","Green Goblin","Doctor Octopus","Spider-Man"),
+  T("Was Peter right to make the world forget him in No Way Home?","Right choice","Wrong choice","Spider-Man"),
+  T("Should Spider-Man stay a teenager?","Keep him young","Let him grow up","Spider-Man"),
+  T("Which game is better, Marvel's Spider-Man or Spider-Man 2?","Marvel's Spider-Man","Spider-Man 2","Spider-Man"),
+  T("Does every Spider-Man origin need Uncle Ben?","Needs Uncle Ben","Skip it","Spider-Man"),
+  T("Did Tom Holland's Spider-Man lean on Iron Man too much?","Too much","Just right",["Spider-Man","Iron Man"]),
+  T("Is Butcher a hero or a villain?","Hero","Villain","The Boys"),
+  T("Who's the best character in The Boys, Butcher or Homelander?","Butcher","Homelander","The Boys"),
+  T("Was Hughie right to take Temp V?","Right","Wrong","The Boys"),
+  T("Did The Boys get worse after season 3?","Got worse","Still great","The Boys"),
+  T("Who would win, Homelander or Soldier Boy?","Homelander","Soldier Boy","The Boys"),
+  T("Is The Boys too violent?","Too violent","The violence is the point","The Boys"),
+  T("Who's the scarier Supe, Homelander or Stormfront?","Homelander","Stormfront","The Boys"),
+  T("Is The Boys a good satire of real life?","Spot on","Too heavy-handed","The Boys"),
+  T("Is Gen V as good as The Boys?","As good","Not as good","The Boys"),
+  T("Is Vought the real villain of The Boys?","Vought","Homelander","The Boys"),
+  T("Is Ryan better off with Homelander or Butcher?","Homelander","Butcher","The Boys"),
+  T("Can A-Train be redeemed?","He can be","He can't","The Boys")
  ]
 };
 const CTYPES={
@@ -3141,11 +3442,16 @@ const CASES=[
 ];
 
 const CATS=Object.keys(BANK).sort((a,b)=>a.localeCompare(b));
+const SUBS={'Anime':['Naruto','One Piece','Attack on Titan','Hunter x Hunter','Jujutsu Kaisen','Vinland Saga'],'Popular Video Games':['GTA','Halo','Valorant','Overwatch','Apex Legends','Roblox','Marvel Rivals'],'Superheroes':['Batman','Superman','Iron Man','Spider-Man','The Boys']};
+const SUBNOTE={'GTA':'GTA 5 and GTA 6 only'};
+const subSel=c=>((S.cfg.subs||{})[c]||[]).filter(x=>(SUBS[c]||[]).includes(x));
+const topicsOf=c=>{const sel=subSel(c);return sel.length?BANK[c].filter(t=>t.s&&t.s.some(x=>sel.includes(x))):BANK[c]};
+const subCount=(c,x)=>BANK[c].filter(t=>t.s&&t.s.includes(x)).length;
 const ALL=CATS.flatMap(c=>BANK[c].map(t=>({...t,cat:c})));
 const MODES={jeopardy:['Jeopardy','A board of categories. Teams take turns picking tiles, and the winner of each debate banks the tile\'s points.'],single:['Single topic','Three debates, one topic at a time. Pick each from the bank, shuffle, or write your own.'],pick:['Pick for your opponent','Three debates. Each team picks a topic and side for the other. The team that\'s behind picks the third.']};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const other=t=>t==='red'?'blue':'red';
-const DEFCFG={red:'Red team',blue:'Blue team',mode:'jeopardy',research:60,opening:60,open:5,ints:2,judge:'human',rows:3,cap:5,cats:null};
+const DEFCFG={red:'Red team',blue:'Blue team',mode:'jeopardy',research:60,opening:60,open:5,ints:2,judge:'human',rows:3,cap:5,cats:null,subs:{}};
 const DEFCC={judge:'human',jury:false,jurors:6,review:120,opening:60,build:4,objs:2};
 let saved={};try{saved=JSON.parse(localStorage.getItem('dt-cfg4')||'{}')}catch(e){}
 const fresh=()=>({screen:'home',cfg:{...DEFCFG,...(saved.cfg||{}),...(STANDALONE?{judge:'human'}:{})},cc:{...DEFCC,...(saved.cc||{}),...(STANDALONE?{judge:'human'}:{})},score:{red:0,blue:0},board:null,turn:'red',round:0,debate:null,log:[],used:[],pick:{cat:'All',sel:null,list:[]},verdict:null,p3:null,q:'',trial:null,ctype:null,usedCases:[],pros:'red'});
@@ -3195,7 +3501,7 @@ function newDebate(topic,opts={}){
  S.debate={topic,side,value:opts.value||0,tile:opts.tile||null,speakers:{red:'',blue:''},ph:0,left:0,run:false,endAt:0,ints:{red:+S.cfg.ints,blue:+S.cfg.ints},floor:first,tx:[],notes:'',bonus:{red:0,blue:0},first,picked:opts.picked||null};
  S.verdict=null;go('debate');
 }
-function pickList(){const cats=S.pick.cat==='All'?selCats():[S.pick.cat];const pool=cats.flatMap(c=>BANK[c].map(x=>({...x,cat:c}))).filter(t=>!S.used.includes(t.q));return shuffle(pool).slice(0,6)}
+function pickList(){const cats=S.pick.cat==='All'?selCats():[S.pick.cat];const pool=cats.flatMap(c=>topicsOf(c).map(x=>({...x,cat:c}))).filter(t=>!S.used.includes(t.q));return shuffle(pool).slice(0,6)}
 function toPick(){S.pick={cat:'All',sel:null,list:[]};S.pick.list=pickList();S.screen='pick'}
 function newTrial(){const pool=CASES.filter(c=>c.type===S.ctype);let left=pool.filter(c=>!S.usedCases.includes(c.title));if(!left.length){S.usedCases=S.usedCases.filter(t=>!pool.some(c=>c.title===t));left=pool}
  const cs=left[Math.floor(Math.random()*left.length)];S.usedCases.push(cs.title);
@@ -3207,12 +3513,12 @@ let lastScreen='';
 function render(){
  if(party&&!party.host){$('#pills').hidden=true;$('#newg').hidden=true;$('#app').innerHTML=`<div>${vFollow()}</div>`;lastScreen='follow';return}
  const a=$('#app'),home=S.screen==='home';
- const game=!['home','modes','cats','setup','ctype','csetup'].includes(S.screen);
+ const game=!['home','modes','cats','subs','setup','ctype','csetup'].includes(S.screen);
  $('#pills').hidden=!game;$('#newg').hidden=home;
  {const ct=kindOf(S.screen)==='court',pr=S.pros;$('#nr0').textContent=ct?(pr==='red'?'Prosecution':'Defense'):name('red');$('#nb0').textContent=ct?(pr==='blue'?'Prosecution':'Defense'):name('blue');
   const pr0=$('#pills [data-g=score-red]'),pb0=$('#pills [data-g=score-blue]');if(pr0&&pb0){pr0.classList.toggle('cp',ct&&pr==='red');pr0.classList.toggle('cd',ct&&pr!=='red');pb0.classList.toggle('cp',ct&&pr==='blue');pb0.classList.toggle('cd',ct&&pr!=='blue');pr0.style.order=ct&&pr!=='red'?2:'';pb0.style.order=ct&&pr==='blue'?0:''}}
  $('#sr').textContent=fmt(S.score.red);$('#sb').textContent=fmt(S.score.blue);
- const html=({home:vHome,modes:vModes,cats:vCats,setup:vSetup,board:vBoard,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal})[S.screen]();
+ const html=({home:vHome,modes:vModes,cats:vCats,subs:vSubs,setup:vSetup,board:vBoard,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal})[S.screen]();
  const fresh=S.screen!==lastScreen;
  a.innerHTML=fresh?`<div class="screen">${html}</div>`:`<div>${html}</div>`;
  if(S.screen==='debate'||S.screen==='trial')paint();
@@ -3238,12 +3544,22 @@ function vHome(){return`<div class="landing" id="land">
 function vModes(){return`<div class="wrap">${back('home','Home')}<div class="lead"><h2>Choose a game mode</h2></div>
  <div class="bigmodes">${Object.entries(MODES).map(([k,[t,p]])=>`<button data-act="pickmode" data-v="${k}" type="button"><b>${t}</b><p>${p}</p></button>`).join('')}</div></div>`}
 
-function vCats(){const sel=selCats(),j=S.cfg.mode==='jeopardy',q=S.q.trim().toLowerCase(),list=CATS.filter(c=>c.toLowerCase().includes(q)),chosen=S.cfg.cats||CATS,n=chosen.filter(c=>BANK[c]).length,bad=n===0||(j&&n>6);
+function vCats(){const sel=selCats(),j=S.cfg.mode==='jeopardy',q=S.q.trim().toLowerCase(),list=catMatch(q),chosen=S.cfg.cats||CATS,n=chosen.filter(c=>BANK[c]).length,bad=n===0||(j&&n>6);
  return`<div class="wrap">${back('modes')}<div class="lead"><h2>Choose your categories</h2><p>${j?'Pick up to 6 for the Jeopardy board.':'Topics will be drawn from the categories you pick.'}</p></div>
  <div class="search"><input type="search" id="catq" placeholder="Search categories" value="${esc(S.q)}" aria-label="Search categories" autocomplete="off"></div>
  <div class="clist" id="clist">${catRows(list,chosen)}</div>
  <div class="catbar"><button type="button" data-act="catall">Select all</button><button type="button" data-act="catnone">Clear</button><span class="muted small" id="catn">${n} selected${j&&n>6?', remove '+(n-6):''}</span><button class="pri go" data-act="catgo" type="button" id="catgo" ${bad?'disabled':''}>Continue</button></div></div>`}
-const catRows=(list,chosen)=>list.length?list.map(c=>`<button class="crow" type="button" data-act="cat" data-v="${esc(c)}" aria-pressed="${chosen.includes(c)}"><i class="box"></i>${esc(c)}<span>${BANK[c].length} topics</span></button>`).join(''):'<p class="muted">No category matches that search.</p>';
+const catMatch=q=>CATS.filter(c=>c.toLowerCase().includes(q)||(SUBS[c]||[]).some(x=>x.toLowerCase().includes(q)));
+const subLabel=c=>{const sel=subSel(c);return sel.length?(sel.length<=2?sel.join(', '):sel.length+' picked'):'All'};
+const catRows=(list,chosen)=>list.length?list.map(c=>SUBS[c]?`<button class="crow hassub" type="button" data-act="opensub" data-v="${esc(c)}" aria-pressed="${chosen.includes(c)}"><i class="box"></i><span class="cname">${esc(c)}<small>${chosen.includes(c)?esc(subLabel(c)):'Tap to pick'} · ${SUBS[c].length} ${c==='Superheroes'?'heroes':c==='Anime'?'shows':'games'}</small></span><span>${topicsOf(c).length} topics</span><b class="chev" aria-hidden="true">›</b></button>`:`<button class="crow" type="button" data-act="cat" data-v="${esc(c)}" aria-pressed="${chosen.includes(c)}"><i class="box"></i>${esc(c)}<span>${BANK[c].length} topics</span></button>`).join(''):'<p class="muted">No category matches that search.</p>';
+
+function vSubs(){if(!SUBS[S.subcat])S.subcat='Anime';const c=S.subcat,sel=subSel(c),all=!sel.length,kind=c==='Superheroes'?'heroes':c==='Anime'?'shows':'games';
+ return`<div class="wrap">${back('cats','Categories')}<div class="lead"><h2>${esc(c)}</h2><p>Play every ${esc(c)} topic, or pick the ${kind} you want.</p></div>
+ <div class="subgrid">
+  <button type="button" class="sub all" data-act="suball" aria-pressed="${all}"><i class="box"></i><b>All</b><small>Every ${esc(c)} topic, including ones outside these ${kind}</small><span>${BANK[c].length} topics</span></button>
+  ${SUBS[c].map(x=>`<button type="button" class="sub" data-act="subpick" data-v="${esc(x)}" aria-pressed="${sel.includes(x)}"><i class="box"></i><b>${esc(x)}</b>${SUBNOTE[x]?`<small>${esc(SUBNOTE[x])}</small>`:''}<span>${subCount(c,x)} topics</span></button>`).join('')}
+ </div>
+ <div class="catbar subbar"><button type="button" data-act="subremove">Don't use ${esc(c)}</button><span class="muted small" id="subn">${all?'All '+kind:sel.length+' picked'} · ${topicsOf(c).length} topics</span><button class="pri go" data-act="subdone" type="button">Done</button></div></div>`}
 
 function vSetup(){const c=S.cfg;return`<div class="wrap">${back('cats')}
  <section class="teams">
@@ -3547,7 +3863,7 @@ Reply with JSON only: {"verdict":"guilty" or "not guilty","why":"two or three pl
 let ROOM=null,USER=null,PR=null,party=null,FS=null,peers=[],pubTimer=null,pm={open:false,view:'menu',err:'',busy:false,code:'',nick:''},fEnd=0,fLeft=0,lastPub=0;
 const ART_URL=STANDALONE?location.href.split('#')[0].split('?')[0]:'https://claude.ai/artifact/C37FjUYsAfYPzyJ7sZM83D';
 const code4=()=>Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
-const kindOf=s=>['ctype','csetup','trial','cverdict','creveal'].includes(s)?'court':['modes','cats','setup','board','pick','debate','verdict','final'].includes(s)?'debate':null;
+const kindOf=s=>['ctype','csetup','trial','cverdict','creveal'].includes(s)?'court':['modes','cats','subs','setup','board','pick','debate','verdict','final'].includes(s)?'debate':null;
 const ROLE_IDS=['red','blue','judge','jury','aud'];
 const courtPros=f=>f&&f.k==='court'?((f.t&&f.t.pros)||f.pr||'red'):null;
 const roleName=(r,f)=>{const P=courtPros(f);if(P&&(r==='red'||r==='blue'))return r===P?'Prosecution':'Defense';return({red:'Red team',blue:'Blue team',judge:'Judge',jury:'Jury',aud:'Audience'})[r]||''};
@@ -3682,7 +3998,7 @@ function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>es
   else body=`<div style="text-align:center">${t.ru?`<div class="stamp ${t.ru==='g'?'g':'n'}">${t.ru==='g'?'Guilty':'Not guilty'}</div>`:''}${t.ov?'<p class="muted">The judge overturned the jury\'s guilty verdict.</p>':''}</div>${t.rev?`<div class="truth"><small>What really happened</small><h3>${esc(cs.truth.head)}</h3><p>${esc(cs.truth.story)}</p></div>`:'<p class="muted" style="text-align:center">Waiting for the host to reveal what really happened…</p>'}`;
   break}
  case'ctype':case'csetup':body=`<h2 class="ftitle">The host is setting up a court case</h2><p class="muted">Pick your role above while you wait.</p>`;break;
- case'modes':case'cats':case'setup':body=`<h2 class="ftitle">The host is setting up a debate</h2><p class="muted">Pick your role above while you wait.</p>`;break;
+ case'modes':case'cats':case'subs':case'setup':body=`<h2 class="ftitle">The host is setting up a debate</h2><p class="muted">Pick your role above while you wait.</p>`;break;
  default:body=`<h2 class="ftitle">The host is choosing a game</h2><p class="muted">Pick a team or role above. It carries over to every game mode.</p>`}
  return head+`<div class="wrap fbody">${score}${roles}${teamLine}${body}</div>`}
 
@@ -3693,7 +4009,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.spk)S.debate.speakers[t.dataset.spk]=t.value;
  if(t.dataset.law)S.trial.lawyers[t.dataset.law]=t.value;
  if(t.id==='notes')timer().notes=t.value;
- if(t.id==='catq'){S.q=t.value;const q=S.q.trim().toLowerCase();$('#clist').innerHTML=catRows(CATS.filter(c=>c.toLowerCase().includes(q)),S.cfg.cats||CATS)}});
+ if(t.id==='catq'){S.q=t.value;const q=S.q.trim().toLowerCase();$('#clist').innerHTML=catRows(catMatch(q),S.cfg.cats||CATS)}});
 document.addEventListener('submit',e=>{if(e.target.id!=='cform')return;e.preventDefault();
  S.pick.sel={q:$('#cq').value.trim(),a:$('#ca').value.trim(),b:$('#cb').value.trim(),cat:'Custom'};S.pick.custom=1;render()});
 function updCats(){const chosen=S.cfg.cats||CATS,n=chosen.length,j=S.cfg.mode==='jeopardy';
@@ -3707,6 +4023,11 @@ document.addEventListener('click',e=>{
  case'goto':if(v==='home'&&listening&&D)D.stop().catch(()=>{});go(v);break;
  case'pickmode':S.cfg.mode=v;S.q='';if(v==='jeopardy'&&(S.cfg.cats||CATS).length>6)S.cfg.cats=CATS.slice(0,6);if(!S.cfg.cats)S.cfg.cats=[...CATS];go('cats');break;
  case'cat':{const c=S.cfg.cats||[...CATS];S.cfg.cats=c.includes(v)?c.filter(x=>x!==v):[...c,v].sort((x,y)=>x.localeCompare(y));updCats();break}
+ case'opensub':S.subcat=v;go('subs');break;
+ case'suball':S.cfg.subs={...(S.cfg.subs||{}),[S.subcat]:[]};render();break;
+ case'subpick':{const c=S.subcat,cur=subSel(c);S.cfg.subs={...(S.cfg.subs||{}),[c]:cur.includes(v)?cur.filter(x=>x!==v):SUBS[c].filter(x=>x===v||cur.includes(x))};render();break}
+ case'subdone':{const c=S.cfg.cats||[...CATS];if(!c.includes(S.subcat))S.cfg.cats=[...c,S.subcat].sort((x,y)=>x.localeCompare(y));saveCfg();go('cats');break}
+ case'subremove':S.cfg.cats=(S.cfg.cats||[...CATS]).filter(x=>x!==S.subcat);saveCfg();go('cats');break;
  case'catall':S.cfg.cats=[...CATS];updCats();break;
  case'catnone':S.cfg.cats=[];updCats();break;
  case'catgo':saveCfg();go('setup');break;
@@ -3714,7 +4035,7 @@ document.addEventListener('click',e=>{
  case'look':setLook(v);render();break;
  case'start':{const c=S.cfg;c.red=String(c.red).trim()||'Red team';c.blue=String(c.blue).trim()||'Blue team';saveCfg();
   S.score={red:0,blue:0};S.log=[];S.round=0;S.turn='red';S.used=[];S.p3=null;
-  if(c.mode==='jeopardy'){S.board=selCats().slice(0,6).map(cat=>({cat,tiles:shuffle(BANK[cat]).slice(0,c.rows).map((tp,i)=>({v:(i+1)*100,t:{...tp,cat},done:0}))}));S.screen='board'}
+  if(c.mode==='jeopardy'){S.board=selCats().slice(0,6).map(cat=>({cat,tiles:shuffle(topicsOf(cat)).slice(0,c.rows).map((tp,i)=>({v:(i+1)*100,t:{...tp,cat},done:0}))}));S.screen='board'}
   else toPick();
   render();break}
  case'tile':{const tl=S.board[b.dataset.c].tiles[b.dataset.r];newDebate(tl.t,{value:tl.v,tile:[+b.dataset.c,+b.dataset.r],first:S.turn});break}
@@ -3767,8 +4088,8 @@ document.addEventListener('click',e=>{
  }});
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('#fs').addEventListener('click',()=>{const el=document.documentElement;try{const p=document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}});
-$('#brand').addEventListener('click',()=>{if(S.screen==='home')return;if(['modes','cats','setup','ctype','csetup','final','creveal'].includes(S.screen))go('home');else $('#newg').click()});
-$('#newg').addEventListener('click',()=>{const n=$('#newg');if(['modes','cats','setup','ctype','csetup','final','creveal'].includes(S.screen)){go('home');return}if(n.dataset.sure){delete n.dataset.sure;n.textContent='Home';if(listening&&D)D.stop().catch(()=>{});S={...fresh(),cfg:S.cfg,cc:S.cc};render()}else{n.dataset.sure=1;n.textContent='Tap again to leave';setTimeout(()=>{delete n.dataset.sure;n.textContent='Home'},3000)}});
+$('#brand').addEventListener('click',()=>{if(S.screen==='home')return;if(['modes','cats','subs','setup','ctype','csetup','final','creveal'].includes(S.screen))go('home');else $('#newg').click()});
+$('#newg').addEventListener('click',()=>{const n=$('#newg');if(['modes','cats','subs','setup','ctype','csetup','final','creveal'].includes(S.screen)){go('home');return}if(n.dataset.sure){delete n.dataset.sure;n.textContent='Home';if(listening&&D)D.stop().catch(()=>{});S={...fresh(),cfg:S.cfg,cc:S.cc};render()}else{n.dataset.sure=1;n.textContent='Tap again to leave';setTimeout(()=>{delete n.dataset.sure;n.textContent='Home'},3000)}});
 $('#partyBtn').addEventListener('click',()=>{pm.open=true;if(!party)pm.view='menu';pm.err='';if(!pm.nick){try{pm.nick=localStorage.getItem('dt-nick')||''}catch(e){}}renderParty()});
 $('#lookSel').addEventListener('change',e=>{setLook(e.target.value);if(S.screen==='setup')render()});
 setLook(look);
