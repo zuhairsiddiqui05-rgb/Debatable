@@ -203,3 +203,28 @@ body:has(.objpop) #toast{bottom:auto;top:84px}
 /* undo the last locked score */
 .undobar{max-width:760px;margin:14px auto 0;padding:10px 12px 10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);font-size:15px}
 .undobar button{font-weight:800;padding:8px 16px}
+/* team first, then leader or agent */
+.froles button.open{box-shadow:0 0 0 3px rgba(231,195,106,.6)}
+.subpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding:8px;border-radius:18px;background:#fff;box-shadow:var(--sh)}
+.subpick button,.lsubs button{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;min-height:64px}
+.subpick button b,.lsubs button b{font-size:16px}.subpick button span,.lsubs button span{font-size:13px;color:var(--mut);font-weight:500}
+.subpick button[aria-pressed=true]{border-color:#e7c36a;background:#fffaf0}
+.subpick.sp{border-top:4px solid var(--pros)}.subpick.sd{border-top:4px solid var(--def)}.subpick.sred{border-top:4px solid var(--red)}.subpick.sblue{border-top:4px solid var(--blue)}.subpick.sj{border-top:4px solid var(--jury)}
+.subpick.anim,.lsubs.anim{animation:subin .32s cubic-bezier(.2,.9,.3,1) both;transform-origin:top}
+@keyframes subin{from{opacity:0;transform:translateY(-8px) scaleY(.9);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0)}}
+.ltile{display:grid;align-content:start;padding:0}
+.ltile .lhead{all:unset;box-sizing:border-box;display:grid;align-content:start;gap:8px;padding:22px 24px;cursor:pointer;color:inherit;min-height:inherit;border-radius:inherit}
+.ltile .lhead:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+.ltile:has(.lhead[aria-pressed=true]){border-color:#e7c36a;box-shadow:0 0 0 4px rgba(231,195,106,.45),var(--sh)}
+.lsubs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 18px}
+.lsubs button{background:rgba(255,255,255,.95);border-color:transparent;color:var(--ink)}
+.lsubs button[aria-pressed=true]{border-color:#e7c36a;box-shadow:0 0 0 3px rgba(231,195,106,.5)}
+.fctl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}.fctl button{min-height:48px;padding:0 18px;font-weight:800}
+.fbig{width:100%;min-height:64px;font-size:20px;font-weight:900;border:0;border-radius:18px;color:#fff;margin:4px 0}
+.fbig.int{background:var(--ink)}.fbig.obj{background:#e23a2e}.fbig[disabled]{opacity:.45}
+.fnote{margin:0;text-align:center;font-weight:800}
+.froles .subpick{grid-column:1/-1;margin-top:0}
+.froles .subpick{flex:1 1 100%}
+.froles .subpick button,.froles.court .subpick button{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);min-height:64px;font-size:inherit;font-weight:inherit;box-shadow:none}
+.froles .subpick button[aria-pressed=true],.froles.court .subpick button[aria-pressed=true]{border-color:#e7c36a;background:#fffaf0;color:var(--ink);box-shadow:0 0 0 3px rgba(231,195,106,.35)}
+.froles .subpick button[disabled]{opacity:.5}
