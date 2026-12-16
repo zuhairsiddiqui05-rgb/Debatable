@@ -8,28 +8,38 @@ const courtPros=f=>f&&f.k==='court'?((f.t&&f.t.pros)||f.pr||'red'):null;
 const roleName=(r,f)=>{const P=courtPros(f);if(P&&(r==='red'||r==='blue'))return r===P?'Prosecution':'Defense';return({red:'Red team',blue:'Blue team',judge:'Judge',jury:'Jury',aud:'Audience'})[r]||''};
 const LIVE=['board','pick','debate','verdict','trial','cverdict','creveal'];
 const locked=(role,s)=>!!role&&role!=='aud'&&LIVE.includes(s);
-const hostF=()=>({k:kindOf(S.screen),pr:S.pros,cj:!!S.cc.jury,n:[name('red'),name('blue')],t:S.trial&&['trial','cverdict','creveal'].includes(S.screen)?{pros:S.trial.pros,jury:!!S.cc.jury}:null});
+const hostF=()=>({k:kindOf(S.screen),pr:S.pros,cj:!!S.cc.jury,dc:S.cc.dec,n:[name('red'),name('blue')],t:S.trial&&['trial','cverdict','creveal'].includes(S.screen)?{pros:S.trial.pros,jury:!!S.cc.jury}:null});
 const roundId=f=>f.t?'t'+f.t.id:f.d?'d'+f.d.q:'';
 function rolesFor(f){const N=f?f.n:['Red team','Blue team'],P=courtPros(f);
- if(P){const jury=f.t?!!f.t.jury:!!f.cj;return[[P,'Prosecution','rp'],[other(P),'Defense','rd'],['judge','Judge','rj'],...(jury?[['jury','Jury','rjy']]:[]),['aud','Audience','raud']]}
+ if(P){const jury=f.t?!!f.t.jury:!!f.cj,dc=f.dc||(jury?'both':'judge');return[[P,'Prosecution','rp'],[other(P),'Defense','rd'],...(dc!=='jury'?[['judge','Judge','rj']]:[]),...(jury?[['jury','Jury','rjy']]:[]),['aud','Audience','raud']]}
  return[['red',esc(N[0]),'rr'],['blue',esc(N[1]),'rb'],['judge','Judge',''],['aud','Audience','']]}
 const hostRole=()=>party&&party.host?party.role:(S&&S.hrole)||null;
-const roster=t=>[...((!party||party.host)&&hostRole()===t?['You (host)']:[]),...others().filter(p=>p.presence.role===t).map(p=>pstr(p.presence.nick,20)||'Someone')];
+const roster=t=>{const jd=t==='judge'?judgeId():null;return[...((!party||party.host)&&hostRole()===t&&(t!=='judge'||!jd||jd==='host')?['You (host)']:[]),...others().filter(p=>p.presence.role===t&&(t!=='judge'||p.peer===jd)).map(p=>pstr(p.presence.nick,20)||'Someone')]};
+/* only one judge: the host keeps whoever took the seat first, and anyone else who picks Judge is moved back */
+function judgeId(){if(!party||!party.host)return null;const jt=party.jt||(party.jt={}),now=Date.now(),c=[];
+ if(party.role==='judge')c.push('host');others().forEach(p=>{if(p.presence.role==='judge')c.push(p.peer)});
+ Object.keys(jt).forEach(k=>{if(!c.includes(k))delete jt[k]});c.forEach(k=>{if(!jt[k])jt[k]=now});
+ return c.sort((a,b)=>jt[a]-jt[b])[0]||null}
+const myPeer=()=>{const p=peers.find(x=>x.isMe||x.sameTab);return p?p.peer:null};
+function judgeTakenBy(){if(!party)return null;
+ if(party.host){const id=judgeId();if(!id||id==='host')return null;const p=others().find(x=>x.peer===id);return p?pstr(p.presence.nick,20)||'Someone':null}
+ const f=FS,me=myPeer();if(!f||!f.jd||!me||f.jd===me)return null;if(f.jd!=='host'&&!peers.some(p=>p.peer===f.jd))return null;return pstr(f.jn,20)||'Someone'}
+function phoneObjRule(o){if(!party||!party.host)return null;const id=judgeId();if(!id||id==='host')return null;const p=others().find(x=>x.peer===id),r=p&&p.presence.or;return r&&typeof r==='object'&&r.id===o.id&&(r.v==='s'||r.v==='o')?r.v:null}
 function rosterHtml(t,pick){if(!party||!party.host)return'';const r=roster(t);return r.length?`<span class="lab">Players</span> ${r.map(n=>pick?`<button type="button" class="chip" data-act="${pick}" data-t="${t}" data-v="${esc(n)}">${esc(n)}</button>`:`<span class="chip">${esc(n)}</span>`).join('')}`:'<span class="lab">No phones on this team yet</span>'}
 function updRosters(){document.querySelectorAll('[data-roster]').forEach(el=>{el.innerHTML=rosterHtml(el.dataset.roster,el.dataset.pick||'')})}
 const others=()=>peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence.host);
 const pstr=(v,n=30)=>typeof v==='string'?v.slice(0,n):'';
 
-function pubState(){const st={s:S.screen,n:[name('red'),name('blue')],sc:[S.score.red,S.score.blue],m:S.cfg.mode,k:kindOf(S.screen),cap:capNow(),r:S.round};
+function pubState(){const jd=party&&party.host?judgeId():null,jp=jd&&jd!=='host'?others().find(x=>x.peer===jd):null;const st={jd,jn:jd==='host'?'The host':jp?pstr(jp.presence.nick,20):'',s:S.screen,n:[name('red'),name('blue')],sc:[S.score.red,S.score.blue],m:S.cfg.mode,k:kindOf(S.screen),cap:capNow(),r:S.round};
  if(S.screen==='board'&&S.board)st.bd={t:S.turn,c:S.board.map(c=>[c.cat,c.tiles.map(x=>x.done?[x.v,x.win]:[x.v])])};
  if(S.screen==='pick')st.pk=S.cfg.mode==='pick'?picker():null;
  const d=S.debate;if(d&&(S.screen==='debate'||S.screen==='verdict')){const p=phases(d)[d.ph],left=d.run?Math.max(0,(d.endAt-Date.now())/1000):d.left;
   st.d={q:d.topic.q,c:d.topic.cat||'',val:d.value,st:[stance(d,'red'),stance(d,'blue')],k:p.k,pn:p.name,secs:p.secs,who:p.k==='prep'||p.k==='research'?null:(p.who==='floor'?d.floor:p.who),left:Math.round(left*10)/10,run:d.run,i:[d.ints.red,d.ints.blue],mi:+S.cfg.ints,sp:[d.speakers.red,d.speakers.blue]}}
  if(S.screen==='verdict'&&S.verdict){st.v=[S.verdict.red,S.verdict.blue];st.rk=S.round}
- if(st.k==='court'){st.pr=S.pros;st.cj=!!S.cc.jury;st.cm=[S.clog.length,S.cc.match==='quick'?1:cTrials(),S.cwin?1:0]}
+ if(st.k==='court'){st.pr=S.pros;st.cj=!!S.cc.jury;st.dc=S.cc.dec;st.cm=[S.clog.length,S.cc.match==='quick'?1:cTrials(),S.cwin?1:0]}
  if(S.screen==='final')st.w=S.log.slice(-8).map(l=>[l.q.slice(0,90),l.w]);
  const tr=S.trial;if(tr&&['trial','cverdict','creveal'].includes(S.screen)){const p=cphases(tr)[tr.ph],left=tr.run?Math.max(0,(tr.endAt-Date.now())/1000):tr.left;
-  st.t={ci:CASES.indexOf(tr.cs),id:tr.id,n:tr.n,pros:tr.pros,k:p.k,pn:p.name,secs:p.secs,who:p.who?tside(p.who):null,left:Math.round(left*10)/10,run:tr.run,o:[tr.objs.red,tr.objs.blue],mo:+S.cc.objs,obj:tr.obj?[tr.obj.by,tr.obj.reason||'']:null,jury:!!S.cc.jury,J:+S.cc.jurors,vt:[tr.votes.g,tr.votes.n],jv:tr.jv||null,ov:!!tr.over,ru:tr.ruling||null,rev:!!tr.revealed,law:[tr.lawyers.red,tr.lawyers.blue]}}
+  st.t={ci:CASES.indexOf(tr.cs),id:tr.id,n:tr.n,pros:tr.pros,k:p.k,pn:p.name,secs:p.secs,who:p.who?tside(p.who):null,left:Math.round(left*10)/10,run:tr.run,o:[tr.objs.red,tr.objs.blue],mo:+S.cc.objs,ob:tr.obj?(()=>{const o=tr.obj,v=o.m==='jury'?objVotes(o):null;return{id:o.id,by:o.by,m:o.m,el:Math.round((Math.min(Date.now(),o.resAt||Infinity)-o.at)/100)/10,v:v?[v.s,v.o]:null,nd:v?v.need:0,r:o.res||null,w:o.why||''}})():null,jury:!!S.cc.jury,J:+S.cc.jurors,vt:[tr.votes.g,tr.votes.n],jv:tr.jv||null,ov:!!tr.over,ru:tr.ruling||null,rev:!!tr.revealed,law:[tr.lawyers.red,tr.lawyers.blue]}}
  let j=JSON.stringify(st);if(j.length>3800&&st.bd){delete st.bd;j=JSON.stringify(st)}
  return st}
 function pub(){if(!party||!party.host||!PR)return;lastPub=Date.now();PR.emit('state',pubState()).catch(()=>{})}
@@ -39,7 +49,7 @@ async function createParty(reuse){if(!ROOM){pm.err=STANDALONE?'Live sync is not 
  try{PR=await ROOM.join('p-'+code);if(!reuse)await PR.emit('state',{s:'home'})}catch(e){pm.busy=false;PR&&PR.leave&&PR.leave().catch(()=>{});PR=null;pm.err=e&&e.code==='not_permitted'?'Only the game\'s owner or an editor can host a party. You can still join one.':'Could not start a party. Check your connection and try again.';renderParty();return}
  party={code,host:true,role:reuse?reuse.role:S.hrole||null,seen:{}};pm.busy=false;pm.view='host';if(reuse)pm.open=false;
  PR.presence({host:true,nick:'Host',...(party.role?{role:party.role}:{})}).catch(()=>{});
- PR.onPeers(ch=>{peers=[...ch.peers];if(ch.joined.length)pub();roleToasts();if(S.screen==='lobby'){render();renderParty();updPartyBtn();return}renderParty();updPartyBtn();updRosters();if(S.screen==='verdict'&&judgePoints())return;if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
+ PR.onPeers(ch=>{peers=[...ch.peers];pub();roleToasts();if(S.screen==='lobby'){render();renderParty();updPartyBtn();return}renderParty();updPartyBtn();updRosters();if(S.screen==='verdict'&&judgePoints())return;if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
  clearInterval(pubTimer);pubTimer=setInterval(pub,2500);pub();renderParty();updPartyBtn()}
 
 function roleToasts(){if(!party||!party.host)return;const seen=party.seen||(party.seen={});const msgs=[];
@@ -55,7 +65,10 @@ async function joinParty(reuse){const code=pm.code.trim().toLowerCase().replace(
  PR.presence(party.role?{nick,role:party.role}:{nick}).catch(()=>{});if(reuse)toast('Back in party '+code.toUpperCase());
  PR.on('state',m=>{if(!m||!m.data||typeof m.data!=='object')return;const prev=FS;FS=m.data;phoneCues(prev,FS);
   if(!party.role){party.role='aud';party.late=LIVE.includes(FS.s);PR.presence({role:'aud'}).catch(()=>{})}
-  else if(party.role==='aud'&&party.next&&!LIVE.includes(FS.s)){const P=courtPros(FS)||'red';party.role=party.next==='pros'?P:party.next==='def'?other(P):party.next;party.next=null;party.late=false;PR.presence({role:party.role}).catch(()=>{})}const x=FS.t||FS.d;if(x){const l=Number(x.left)||0;if(x.run)fEnd=Date.now()+l*1000;else{fEnd=0;fLeft=l}}render()});
+  else if(party.role==='aud'&&party.next&&!LIVE.includes(FS.s)){const P=courtPros(FS)||'red';party.role=party.next==='pros'?P:party.next==='def'?other(P):party.next;party.next=null;party.late=false;PR.presence({role:party.role}).catch(()=>{})}
+  if(party.role==='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');party.role='aud';PR.presence({role:'aud'}).catch(()=>{})}
+  else if(FS.k==='court'&&party.role&&party.role!=='aud'&&!rolesFor(FS).some(r=>r[0]===party.role)){party.role='aud';PR.presence({role:'aud'}).catch(()=>{});toast(FS.dc==='jury'?'This court has no judge, so you moved to the Audience':'You moved to the Audience')}
+  {const o=FS.t&&FS.t.ob;if(o){const at=Date.now()-(+o.el||0)*1000;if(!party.ob||party.ob.id!==o.id||Math.abs(party.ob.at-at)>800)party.ob={id:o.id,at}}}const x=FS.t||FS.d;if(x){const l=Number(x.left)||0;if(x.run)fEnd=Date.now()+l*1000;else{fEnd=0;fLeft=l}}render()});
  PR.onPeers(ch=>{peers=[...ch.peers];if(party&&!party.host)render()});
  renderParty();updPartyBtn();render()}
 
@@ -66,7 +79,8 @@ function resumeParty(sp,tries=0){if(party)return;if(!ROOM){if(tries<20)setTimeou
 function phoneCues(a,b){if(!party||party.host||!a||!b)return;const x=a.d||a.t,y=b.d||b.t,me=party.role;if(!x||!y)return;
  const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
  if((me==='red'||me==='blue')&&y.who===me&&x.who!==me&&b.s===a.s){vib(200);cue('turn');toast('Your team has the floor')}
- if(y.left===0&&x.left>0&&y.k===x.k)vib([120,80,120])}
+ if(y.left===0&&x.left>0&&y.k===x.k)vib([120,80,120]);
+ if(y.ob&&(!x.ob||x.ob.id!==y.ob.id)){vib([60,40,60]);cue('int')}}
 function leaveParty(){if(PR)PR.leave().catch(()=>{});PR=null;party=null;FS=null;peers=[];clearInterval(pubTimer);pm={...pm,open:false,view:'menu',err:''};renderParty();updPartyBtn();render()}
 
 function updPartyBtn(){const b=$('#partyBtn');if(!b)return;b.textContent=party?(party.host?`Party ${party.code.toUpperCase()} · ${others().length}${party.role?' · You: '+roleName(party.role,hostF()):''}`:`In party ${party.code.toUpperCase()}`):'Join / create a party';b.classList.toggle('on',!!party)}
@@ -78,7 +92,7 @@ function renderParty(){const el=$('#pmodal');if(!el)return;if(!pm.open){el.inner
   body=`<h3>Party ${party.code.toUpperCase()}</h3><p class="muted" style="margin:0">Friends scan the code or open the game link and enter the code. They follow along on their phones while you run the game here.</p>
   <div class="qrbox">${qrSvg(STANDALONE?url:ART_URL)||''}<div><div class="bigcode">${party.code.toUpperCase()}</div><p class="small muted" style="margin:6px 0 0;overflow-wrap:anywhere">${esc(url)}</p><button type="button" data-pact="copy" style="margin-top:8px">Copy link</button></div></div>
   ${STANDALONE?'<div class="pwarn" style="background:#e8f8ee;border-color:#b9e8c9;color:#146c35">Scan the code with a phone camera to join. No account needed.</div>':`<div class="pwarn">Scan, open the game, tap <b>Join / create a party</b> and enter <b>${party.code.toUpperCase()}</b>. If the scan opens the Claude app instead of the game, open the link in the phone's browser. Players need a claude.ai account and access to this game.</div>`}
-  ${(()=>{const hf=hostF(),lk=locked(party.role,S.screen);return`<h3 style="font-size:18px">You play as</h3><p class="muted small" style="margin:0">You can play too and still run the game from this screen.${lk?' 🔒 Locked until this game ends.':''}</p><div class="froles${hf.k==='court'?' court':''}" role="group" aria-label="Your role">${rolesFor(hf).map(([k,l,c])=>`<button type="button" class="${c}" data-pact="role" data-v="${k}" aria-pressed="${party.role===k}" ${lk&&party.role!==k?'disabled':''}>${l}${party.role===k?' ✓':''}</button>`).join('')}</div>`})()}
+  ${(()=>{const hf=hostF(),lk=locked(party.role,S.screen);return`<h3 style="font-size:18px">You play as</h3><p class="muted small" style="margin:0">You can play too and still run the game from this screen.${lk?' 🔒 Locked until this game ends.':''}</p><div class="froles${hf.k==='court'?' court':''}" role="group" aria-label="Your role">${rolesFor(hf).map(([k,l,c])=>{const tk=k==='judge'&&party.role!==k&&judgeTakenBy();return`<button type="button" class="${c}${tk?' taken':''}" data-pact="role" data-v="${k}" aria-pressed="${party.role===k}" ${lk&&party.role!==k?'disabled':''}>${l}${party.role===k?' ✓':tk?' · taken':''}</button>`}).join('')}</div>`})()}
   <h3 style="font-size:18px">In the party (${list.length})</h3>
   <div class="plist">${list.length?list.map(p=>`<div><b>${esc(pstr(p.presence.nick,20)||'Someone')}</b><span>${esc(roleName(pstr(p.presence.role,10),hostF())||'No role yet')}${p.guest?' · guest':''}</span></div>`).join(''):'<p class="muted small" style="margin:0">Nobody yet. Players need to be signed in to claude.ai, and you need to share the game with them first (Share, top right of the game page).</p>'}</div>
   <div class="row"><button class="pri" type="button" data-pact="close">Back to the game</button><button type="button" data-pact="leave">End party</button></div>`}
@@ -97,10 +111,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pact]');if
  else if(a==='leave')leaveParty();
  else if(a==='copy'){try{navigator.clipboard.writeText(ART_URL+'#party-'+party.code).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy failed'})}catch(x){}}
  else if(a==='role'){if(!party)return;const v=b.dataset.v;
+  if(v==='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');return}
   if(party.host){if(locked(party.role,S.screen))return;party.role=v;PR&&PR.presence({role:v}).catch(()=>{});renderParty();updPartyBtn();updRosters();render();return}
   if(locked(party.role,FS&&FS.s)){party.lockMsg=1;render();return}
   if(party.role==='aud'&&FS&&LIVE.includes(FS.s)){const P=courtPros(FS);party.next=v==='aud'?null:P&&(v==='red'||v==='blue')?(v===P?'pros':'def'):v;party.nextAt=roundId(FS)}else{party.role=v;party.next=null;party.late=false;PR&&PR.presence({role:party.role}).catch(()=>{})}render()}
  else if(a==='vote'){if(!party||!FS||!FS.t)return;party.vote={id:FS.t.id,v:b.dataset.v};PR&&PR.presence({vote:party.vote}).catch(()=>{});render()}
+ else if(a==='orule'||a==='ovote'){const o=FS&&FS.t&&FS.t.ob;if(!party||!o||o.r||(b.dataset.v!=='s'&&b.dataset.v!=='o'))return;const x={id:o.id,v:b.dataset.v};if(a==='orule'){if(party.role!=='judge'||(party.or&&party.or.id===o.id))return;party.or=x;PR&&PR.presence({or:x}).catch(()=>{})}else{if(party.role!=='jury')return;party.ov=x;PR&&PR.presence({ov:x}).catch(()=>{})}render()}
  else if(a==='jrule'){if(!party||!FS||!FS.t)return;party.jr={id:FS.t.id,v:b.dataset.v};PR&&PR.presence({jr:party.jr}).catch(()=>{});render()}
  else if(a==='jpt'||a==='jlock'){if(!party||!party.jp||party.role!=='judge')return;const J=party.jp,cap=+(FS&&FS.cap)||5;if(a==='jlock')J.lock=true;else{const t=b.dataset.t,o=J[t];J[t]=Math.max(0,Math.min(cap-J[t==='r'?'b':'r'],o+(+b.dataset.d)));if(J[t]>o)glowQ.add('fv-'+(t==='r'?'red':'blue'))}PR&&PR.presence({jp:{...J}}).catch(()=>{});render()}
  else if(a==='fleave')leaveParty()});
@@ -111,14 +127,19 @@ document.addEventListener('input',e=>{if(e.target.id==='pcode')pm.code=e.target.
 function phoneVotes(){const tr=S.trial;const v={g:0,n:0};if(!party||!party.host||!tr)return v;if(party.role==='jury'&&party.hvote&&party.hvote.id===tr.id)v[party.hvote.v]++;others().forEach(p=>{const x=p.presence.vote;if(x&&typeof x==='object'&&x.id===tr.id&&(x.v==='g'||x.v==='n'))v[x.v]++});return v}
 
 const phoneJurors=()=>party&&party.host?others().filter(p=>p.presence.role==='jury').length+(party.role==='jury'?1:0):0;
-function judgePhone(){const tr=S.trial;if(!party||!party.host||!tr||tr.jv!=='g')return null;const p=others().find(p=>p.presence.role==='judge'&&p.presence.jr&&p.presence.jr.id===tr.id&&(p.presence.jr.v==='g'||p.presence.jr.v==='n'));return p?p.presence.jr.v:null}
+function judgePhone(){const tr=S.trial;if(!party||!party.host||!tr||tr.jv!=='g')return null;const jd=judgeId();const p=others().find(p=>p.peer===jd&&p.presence.role==='judge'&&p.presence.jr&&p.presence.jr.id===tr.id&&(p.presence.jr.v==='g'||p.presence.jr.v==='n'));return p?p.presence.jr.v:null}
 
-function judgePoints(){const v=S.verdict,d=S.debate;if(!party||!party.host||!v||!d)return false;const p=others().find(p=>p.presence.role==='judge'&&p.presence.jp&&p.presence.jp.k===S.round+':'+d.topic.q);if(!p)return false;const j=p.presence.jp,cap=capNow();
+function judgePoints(){const v=S.verdict,d=S.debate;if(!party||!party.host||!v||!d)return false;const jd=judgeId();const p=others().find(p=>p.peer===jd&&p.presence.role==='judge'&&p.presence.jp&&p.presence.jp.k===S.round+':'+d.topic.q);if(!p)return false;const j=p.presence.jp,cap=capNow();
  let ch=false;const fc=fitCap(Math.round(+j.r||0),Math.round(+j.b||0),cap);['red','blue'].forEach((t,i)=>{const n=fc[i];if(n!==v[t]){if(n>v[t])glowQ.add('v-'+t);v[t]=n;ch=true}});
  if(j.lock&&p.presence.jp.k!==party.lastLock){party.lastLock=j.k;lock();return true}
  if(ch)render();return false}
 
 /* ---------- follower view ---------- */
+function fObjPop(t,me){const o=t.ob,by=o.by===t.pros?'Prosecution':'Defense',el=party.ob&&party.ob.id===o.id?(Date.now()-party.ob.at)/1000:+o.el||0;let body='';
+ const v=o.v?{s:+o.v[0]||0,o:+o.v[1]||0}:null;
+ if(o.m==='jury'){const mv=me.ov&&me.ov.id===o.id?me.ov.v:null;body=(v?objTally(v,+o.nd||1):'')+(me.role==='jury'?`<p class="objsmall">You're on the jury. Cast your vote:</p>${objBtns('ovote',mv,'pact')}`:'')}
+ else if(o.m==='judge'&&me.role==='judge'&&FS.jd===myPeer()){const mr=me.or&&me.or.id===o.id?me.or.v:null;body=mr?`<p class="objsmall">You ruled. Waiting for the host's screen…</p>`:`<p class="objsmall">You're the judge. Make your ruling:</p>${objBtns('orule',null,'pact')}`}
+ return objPopHtml({by,col:ccol(o.by,t.pros),m:o.m,el,res:o.r,why:o.w,body})}
 function fclockTxt(){const l=fEnd?Math.max(0,(fEnd-Date.now())/1000):fLeft,s=Math.ceil(l);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 const fcls=()=>{const s=Math.ceil(fEnd?Math.max(0,(fEnd-Date.now())/1000):fLeft);return s===0?'zero':s<=10?'urg':''};
 setInterval(()=>{const c=$('#fclock');if(c&&fEnd){c.textContent=fclockTxt();c.classList.toggle('urg',fcls()==='urg');c.classList.toggle('zero',fcls()==='zero')}},250);
@@ -129,7 +150,7 @@ function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>es
  const waiting=me.role==='aud'&&LIVE.includes(f.s),CP=courtPros(f),nxt=waiting&&me.next?(me.next==='pros'?CP:me.next==='def'?other(CP):me.next):null,nl=nxt?(RF.find(r=>r[0]===nxt)||[])[1]:'';
  const audNote=me.role==='aud'?`<div class="faud">${waiting?(nxt?`<b>You're in the Audience for this round.</b> You'll join as <b>${nl}</b> when the next game starts. Tap Audience to stay watching.`:`<b>You're in the Audience${me.late?' because the game had already started':''}.</b> Follow along below, and tap a role to join the next game.`):`<b>You're in the Audience.</b> Tap a role to join the game.`}</div>`:'';
  const lk=locked(me.role,f.s),lockNote=lk?`<p class="small muted" style="margin:0 0 8px">🔒 You're locked in as <b>${esc(roleName(me.role,f))}</b> until this game ends.</p>`:'';
- const roles=`${audNote}${lockNote}<div class="froles${lk?' locked':''}${court?' court':''}" role="group" aria-label="Pick your role">${RF.map(([k,l,c])=>{const on=waiting?(k==='aud'?!nxt:nxt===k):me.role===k;return`<button type="button" class="${c}" data-pact="role" data-v="${k}" aria-pressed="${on}" ${lk&&!on?'disabled':''}>${l}${on?(waiting&&k!=='aud'?' · next game':' ✓'):''}</button>`}).join('')}</div>`;
+ const roles=`${audNote}${lockNote}<div class="froles${lk?' locked':''}${court?' court':''}" role="group" aria-label="Pick your role">${RF.map(([k,l,c])=>{const on=waiting?(k==='aud'?!nxt:nxt===k):me.role===k;const tk=k==='judge'&&!on&&judgeTakenBy();return`<button type="button" class="${c}${tk?' taken':''}" data-pact="role" data-v="${k}" aria-pressed="${on}" ${lk&&!on?'disabled':''}>${l}${on?(waiting&&k!=='aud'?' · next game':' ✓'):tk?' · taken':''}</button>`}).join('')}</div>`;
  const CPf=courtPros(f),score=CPf?`<div class="fscore">${[CPf,other(CPf)].map(t=>`<span class="${t===CPf?'cp':'cd'}">${t===CPf?'Prosecution':'Defense'} <b>${fmt(+f.sc[t==='red'?0:1]||0)}</b></span>`).join('')}</div>`:`<div class="fscore"><span class="r">${nm('red')} <b>${fmt(+f.sc[0]||0)}</b></span><span class="b">${nm('blue')} <b>${fmt(+f.sc[1]||0)}</b></span></div>`;
  const myTeam=me.role==='red'||me.role==='blue'?me.role:null;
  const mates=myTeam?peers.filter(p=>!p.sameTab&&p.presence.role===myTeam).map(p=>esc(pstr(p.presence.nick,20)||'Someone')):[];
@@ -147,7 +168,7 @@ function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>es
  case'trial':case'cverdict':case'creveal':{const t=f.t,cs=CASES[t&&t.ci];if(!t||!cs)break;const P=t.pros,Df=other(P);
   const objs=`<div class="fsides">${[P,Df].map(x=>`<div class="half ${x===P?'pros':'def'} ${t.who===x&&f.s==='trial'?'live':''}"><span class="role">${x===P?'Prosecution':'Defense'}</span>${myTeam===x?'<div class="tn">Your side</div>':''}<div class="small">Objections left: <b>${+t.o[x==='red'?0:1]||0}</b></div></div>`).join('')}</div>`;
   const cm=f.cm||[0,1,0],prog=cm[1]>1?`Trial ${t.n||cm[0]+1}, best of ${cm[1]} · `:'Quick Match · ';
-  if(f.s==='trial')body=`<p class="muted small" style="margin:0;font-weight:700">${prog}${esc(CTYPES[cs.type][0])} · ${esc(cs.charge)}</p><h2 class="ftitle">${esc(cs.title)}</h2>${t.obj?`<div class="fobj">Objection from the ${t.obj[0]===P?'Prosecution':'Defense'}${t.obj[1]?': '+esc(t.obj[1]):''}. The judge is ruling.</div>`:''}${objs}${clock(t)}${caseFile(cs)}`;
+  if(f.s==='trial')body=`<p class="muted small" style="margin:0;font-weight:700">${prog}${esc(CTYPES[cs.type][0])} · ${esc(cs.charge)}</p><h2 class="ftitle">${esc(cs.title)}</h2>${objs}${clock(t)}${caseFile(cs)}${t.ob?fObjPop(t,me):''}`;
   else if(f.s==='cverdict'){const mv=party.vote&&party.vote.id===t.id?party.vote.v:null;const mj=party.jr&&party.jr.id===t.id?party.jr.v:null;body=`<h2 class="ftitle">Is ${esc(cs.defendant.split(',')[0])} guilty?</h2>${t.jv==='g'?`<div class="stamp g">Jury: Guilty</div>${me.role==='judge'?`<p class="muted">You're the judge. You can uphold the jury's guilty verdict or overturn it to not guilty.</p><div class="gv"><button class="g" type="button" data-pact="jrule" data-v="g" aria-pressed="${mj==='g'}">Uphold: Guilty${mj==='g'?' ✓':''}</button><button class="n" type="button" data-pact="jrule" data-v="n" aria-pressed="${mj==='n'}">Overturn: Not guilty${mj==='n'?' ✓':''}</button></div>`:'<p class="muted">The jury says guilty. The judge is deciding whether to uphold it or overturn it.</p>'}`:t.jury?(me.role==='jury'?`<p class="muted">You're on the jury. Cast your vote:</p><div class="gv"><button class="g" type="button" data-pact="vote" data-v="g" aria-pressed="${mv==='g'}">Guilty${mv==='g'?' ✓':''}</button><button class="n" type="button" data-pact="vote" data-v="n" aria-pressed="${mv==='n'}">Not guilty${mv==='n'?' ✓':''}</button></div><p class="muted small">You can change your vote until the verdict is read.</p>`:`<p class="muted">The jury is voting${me.role==='judge'?'. If they say guilty, you can overturn it':''}.</p>`):`<p class="muted">The judge is deciding the verdict.</p>`}${caseFile(cs)}`}
   else body=`<div style="text-align:center">${t.ru?`<div class="stamp ${t.ru==='g'?'g':'n'}">${t.ru==='g'?'Guilty':'Not guilty'}</div>`:''}${t.ov?'<p class="muted">The judge overturned the jury\'s guilty verdict.</p>':''}</div>${t.rev?`<div class="truth"><small>What really happened</small><h3>${esc(cs.truth.head)}</h3><p>${esc(cs.truth.story)}</p></div>`:'<p class="muted" style="text-align:center">Waiting for the host to reveal what really happened…</p>'}`;
   break}
