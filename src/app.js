@@ -35,6 +35,30 @@ const LOOKS=[['clean','Clean','Soft cards, rounded, light',['#fff1f1','#fff','#e
 let look='clean';try{look=localStorage.getItem('dt-look')||'clean'}catch(e){}
 function setLook(k){look=k;document.documentElement.dataset.look=k;const sel=$('#lookSel');if(sel)sel.value=k;try{localStorage.setItem('dt-look',k)}catch(e){}}
 const saveCfg=()=>{try{localStorage.setItem('dt-cfg4',JSON.stringify({cfg:S.cfg,cc:S.cc}))}catch(e){}};
+/* ---------- keep the game through a refresh (per tab, so a second tab starts fresh) ---------- */
+const GAME_KEY='dt-game',PARTY_KEY='dt-party',KEEP_MS=6*3600e3;
+const SETUPS=['home','modes','cats','subs','setup','ctype','csetup'];
+const revive=s=>{if(s&&s.trial&&s.trial.cs)s.trial.cs=CASES.find(c=>c.title===s.trial.cs.title)||s.trial.cs;return s};
+function saveGame(){if(!S||(party&&!party.host))return;try{if(SETUPS.includes(S.screen))sessionStorage.removeItem(GAME_KEY);else{const x=timer();if(x&&x.run)x.left=Math.max(0,(x.endAt-Date.now())/1000);sessionStorage.setItem(GAME_KEY,JSON.stringify({at:Date.now(),s:S}))}}catch(e){}}
+function loadGame(){try{const o=JSON.parse(sessionStorage.getItem(GAME_KEY)||'null');if(o&&o.s&&o.s.screen&&o.s.cc&&Date.now()-o.at<KEEP_MS)return revive(o.s)}catch(e){}return null}
+let savedParty=null;try{const o=JSON.parse(sessionStorage.getItem(PARTY_KEY)||'null');if(o&&o.code&&Date.now()-o.at<KEEP_MS)savedParty=o}catch(e){}
+function saveParty(){try{if(!party)sessionStorage.removeItem(PARTY_KEY);else sessionStorage.setItem(PARTY_KEY,JSON.stringify({at:Date.now(),code:party.code,host:party.host,nick:party.nick||'',role:party.role||null,next:party.next||null}))}catch(e){}}
+/* ---------- keep the screen awake during a game ---------- */
+let wl=null,wlBusy=false;
+async function wakeSync(){if(wlBusy||!navigator.wakeLock)return;const want=document.visibilityState==='visible'&&(!!party||(S&&!SETUPS.includes(S.screen)));
+ wlBusy=true;try{if(want&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!want&&wl){const w=wl;wl=null;await w.release()}}catch(e){}wlBusy=false}
+document.addEventListener('visibilitychange',()=>{wakeSync();if(document.visibilityState==='hidden')saveGame()});
+window.addEventListener('pagehide',saveGame);
+/* warn before closing the tab in the middle of a game (host only; phones rejoin on their own) */
+window.addEventListener('beforeunload',e=>{saveGame();if(S&&LIVE.includes(S.screen)&&!(party&&!party.host)){e.preventDefault();e.returnValue=''}});
+/* ---------- sound cues ---------- */
+function tone(f,t0,dur,vol){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+t0;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.start(t);o.stop(t+dur)}
+function cue(k){try{if(!actx)return;if(actx.state==='suspended')actx.resume();
+ if(k==='turn'){tone(523,0,.22,.16);tone(784,.14,.32,.16)}           // new speaker: soft rising chime
+ else if(k==='int'){[0,.09,.18].forEach(t=>tone(1175,t,.08,.2))}    // interruption / objection: quick triple
+ else if(k==='tick')tone(1000,0,.06,.1)                             // last 3 seconds
+ else if(k==='warn')tone(880,0,.3,.2)                               // 10 seconds left
+ else beep(3)}catch(e){}}
 const selCats=()=>{const c=(S.cfg.cats||[]).filter(x=>BANK[x]);return c.length?c:CATS};
 
 /* ---------- debate phases ---------- */
@@ -83,7 +107,7 @@ function newTrial(){if(!S.cdeck||!S.cdeck.length)newDeck();const t0=S.cdeck.shif
 /* ---------- render ---------- */
 let lastScreen='';
 function render(){
- if(party&&!party.host){$('#pills').hidden=true;$('#newg').hidden=true;$('#app').innerHTML=`<div>${vFollow()}</div>`;lastScreen='follow';return}
+ if(party&&!party.host){$('#pills').hidden=true;$('#newg').hidden=true;$('#app').innerHTML=`<div>${vFollow()}</div>`;lastScreen='follow';saveParty();wakeSync();return}
  const a=$('#app'),home=S.screen==='home';
  const game=!['home','modes','cats','subs','setup','ctype','csetup','lobby'].includes(S.screen);
  $('#pills').hidden=!game;$('#newg').hidden=home;
@@ -97,7 +121,7 @@ function render(){
  if(fresh){lastScreen=S.screen;try{window.scrollTo(0,0)}catch(e){}}
  const md=document.querySelector('.modal>div');if(md&&S.trial&&S.trial.obj&&S.trial.obj.reason)md.scrollTop=md.scrollHeight;
  glow();
- if(party&&party.host)pub();updPartyBtn();
+ if(party&&party.host)pub();updPartyBtn();saveParty();saveGame();wakeSync();
 }
 function go(s){S.screen=s;render()}
 function glow(){if(!glowQ.size)return;const ks=[...glowQ];glowQ.clear();
@@ -175,7 +199,7 @@ function vPick(){const p=S.pick,m=S.cfg.mode,pk=m==='pick'?picker():null,tg=pk&&
 
 function micBlock(ai){return D?`<button class="mic ${listening?'on':''}" id="mic" data-act="mic" type="button"><span class="dot"></span><span id="micl">${micLabel()}</span></button>`:ai?`<p class="muted small" style="margin:0">The mic isn't available in this browser. Use Chrome, Edge or the Claude desktop app, or type notes below.</p>`:''}
 function clockBlock(ps,ph,nextLabel){return`<div class="muted small" style="font-weight:700">${ps[ph].name}</div><div class="clock" id="clock">0:00</div><div class="bar"><i id="barf"></i></div>
- <div class="ctl"><button class="pri big wide" id="play" data-act="toggle" type="button">Start</button><button data-act="plus" type="button">+30s</button><button data-act="restart" type="button">Restart</button><button class="wide" data-act="next" type="button">${nextLabel}</button></div>`}
+ <div class="ctl"><button class="pri big wide" id="play" data-act="toggle" type="button">Start</button><button data-act="plus" type="button">+30s</button><button data-act="restart" type="button">Restart</button></div><div class="ctl2"><button data-act="prev" type="button" title="Go back to ${esc(ps[ph-1].name)}">← Back</button><button data-act="next" type="button">${nextLabel}</button></div>`}
 
 function half(t){const d=S.debate,p=curPh(),live=speaker()===t&&p.k!=='prep'&&p.k!=='research',isOpen=p.k==='open';
  return`<section class="half ${t} ${live?'live':''}">
@@ -290,7 +314,7 @@ function vTrial(){const tr=S.trial,ps=cphases(tr),p=ps[tr.ph],ai=S.cc.judge==='a
  <section class="mid">
   <div class="steps">${['Prep','Openings','Cases','Verdict'].map((n,i)=>{const st=p.k==='prep'||p.k==='review'?0:p.k[0]==='o'?1:2;return`<span class="${i<st?'d':i===st?'c':''}">${n}</span>`}).join('')}</div>
   <div class="who" style="color:${p.who?ccol(tside(p.who),tr.pros):'var(--ink)'}">${who}</div>
-  ${p.k==='prep'?`<p class="muted small" style="margin:0">Then ${S.cc.review}s to prepare, ${S.cc.opening}s openings each, and ${S.cc.build} minutes each to make your case. Each team gets ${S.cc.objs} objections.</p><div class="ctl"><button class="pri big wide" data-act="cnext" type="button">Start case prep</button></div>`:clockBlock(ps,tr.ph,nx).replace('data-act="next"','data-act="cnext"')}
+  ${p.k==='prep'?`<p class="muted small" style="margin:0">Then ${S.cc.review}s to prepare, ${S.cc.opening}s openings each, and ${S.cc.build} minutes each to make your case. Each team gets ${S.cc.objs} objections.</p><div class="ctl"><button class="pri big wide" data-act="cnext" type="button">Start case prep</button></div>`:clockBlock(ps,tr.ph,nx).replace('data-act="next"','data-act="cnext"').replace('data-act="prev"','data-act="cprev"')}
   ${micBlock(ai)}
  </section>${chalf(other(tr.pros))}</div>
  ${caseFile(tr.cs)}
@@ -378,10 +402,10 @@ function paint(){const d=timer();if(!d)return;const c=$('#clock');if(!c)return;c
  c.classList.toggle('urg',s<=10&&s>0);c.classList.toggle('zero',s===0);
  $('#barf').style.width=(p.secs?Math.min(100,100*d.left/p.secs):0)+'%';
  const pl=$('#play');if(pl){pl.textContent=d.run?'Pause':s===0?'Time\'s up':d.left<p.secs?'Resume':'Start';pl.disabled=s===0}}
-setInterval(()=>{if(!S||(S.screen!=='debate'&&S.screen!=='trial'))return;const d=timer();if(d&&d.run){paint();if(d.left<=0){d.run=false;beep(3);paint()}else if(Math.ceil(d.left)===10&&!d.warned){d.warned=true;beep(1)}}},200);
+setInterval(()=>{if(!S||(S.screen!=='debate'&&S.screen!=='trial'))return;const d=timer();if(d&&d.run){paint();if(d.left<=0){d.run=false;beep(3);flash('var(--ink)','Time\'s up');paint();pub();saveGame()}else{const c=Math.ceil(d.left);if(c===10&&!d.warned){d.warned=true;cue('warn')}if(c<=3&&d.tick!==c){d.tick=c;cue('tick')}}}},200);
 function beep(n){try{if(!actx)return;for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=n>1?660:880;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*.35;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)}}catch(e){}}
-function setPhase(i){const d=S.debate,p=phases(d)[i];d.ph=i;d.left=p.secs;d.run=false;d.warned=false;if(p.k!=='prep')d.tx.push({ev:1,x:p.name+(p.who&&p.who!=='floor'?', '+name(p.who):'')+' begins'});if(p.k==='open')d.floor=d.first;render()}
-function setCPhase(i){const tr=S.trial,p=cphases(tr)[i];tr.ph=i;tr.left=p.secs;tr.run=false;tr.warned=false;tr.tx.push({ev:1,x:p.name+(p.who?', '+(p.who==='pros'?'Prosecution':'Defense'):'')+' begins'});render()}
+function setPhase(i){const d=S.debate,p=phases(d)[i];d.ph=i;d.left=p.secs;d.run=false;d.warned=false;if(p.k!=='prep')d.tx.push({ev:1,x:p.name+(p.who&&p.who!=='floor'?', '+name(p.who):'')+' begins'});if(p.k==='open')d.floor=d.first;if(p.who)cue('turn');render()}
+function setCPhase(i){const tr=S.trial,p=cphases(tr)[i];tr.ph=i;tr.left=p.secs;tr.run=false;tr.warned=false;tr.tx.push({ev:1,x:p.name+(p.who?', '+(p.who==='pros'?'Prosecution':'Defense'):'')+' begins'});if(p.who)cue('turn');render()}
 function flash(t,txt){const f=$('#flash');f.innerHTML=`<div style="background:${t}">${esc(txt)}</div>`;setTimeout(()=>{f.innerHTML=''},1700)}
 
 /* ---------- scoring ---------- */
@@ -524,13 +548,15 @@ document.addEventListener('click',e=>{
  case'swap':d.side={red:d.side.blue,blue:d.side.red};render();break;
  case'swapfirst':d.first=other(d.first);d.floor=d.first;render();break;
  case'next':{if(d.ph>=phases(d).length-1){d.run=false;if(listening&&D)D.stop().catch(()=>{});S.verdict={red:0,blue:0};go('verdict')}else setPhase(d.ph+1);break}
- case'toggle':{const x=timer();if(x.run){x.left=Math.max(0,(x.endAt-Date.now())/1000);x.run=false}else if(x.left>0){x.endAt=Date.now()+x.left*1000;x.run=true}paint();pub();break}
- case'plus':{const x=timer();x.left+=30;if(x.run)x.endAt+=30000;x.warned=false;paint();pub();break}
- case'restart':{const x=timer();x.left=curPh().secs;x.run=false;x.warned=false;paint();pub();break}
- case'int':if(d.ints[t]>0&&d.floor!==t){d.ints[t]--;d.floor=t;d.tx.push({ev:1,x:name(t)+' interrupts'});flash(`var(--${t})`,name(t)+' interrupts!');beep(1);render()}break;
+ case'prev':if(d.ph>0)setPhase(d.ph-1);break;
+ case'cprev':if(tr.ph>0)setCPhase(tr.ph-1);break;
+ case'toggle':{const x=timer();if(x.run){x.left=Math.max(0,(x.endAt-Date.now())/1000);x.run=false}else if(x.left>0){x.endAt=Date.now()+x.left*1000;x.run=true}paint();pub();saveGame();break}
+ case'plus':{const x=timer();x.left+=30;if(x.run)x.endAt+=30000;x.warned=false;x.tick=0;paint();pub();saveGame();break}
+ case'restart':{const x=timer();x.left=curPh().secs;x.run=false;x.warned=false;x.tick=0;paint();pub();saveGame();break}
+ case'int':if(d.ints[t]>0&&d.floor!==t){d.ints[t]--;d.floor=t;d.tx.push({ev:1,x:name(t)+' interrupts'});flash(`var(--${t})`,name(t)+' interrupts!');cue('int');render()}break;
  case'setspk':d.speakers[t]=v;render();break;
  case'setlaw':tr.lawyers[t]=v;render();break;
- case'floor':d.floor=t;render();break;
+ case'floor':if(d.floor!==t){d.floor=t;cue('turn')}render();break;
  case'bonus':{const dv=+v;if(dv>0&&d.bonus.red+d.bonus.blue>=capNow())break;d.bonus[t]+=dv;if(dv>0)glowQ.add('bonus-'+t);render();break}
  case'mic':if(!D)break;if(listening){D.stop().catch(()=>{})}else{D.start().catch(err=>{const m=err&&err.code==='not_granted'?'Microphone access was declined, so the AI can only read your notes.':'The microphone did not start. Try again.';const x=timer();if(x){x.tx.push({ev:1,x:m});render()}})}break;
  case'vs':{const dv=+v,old=S.verdict[t],o=other(t),dd=S.debate;S.verdict[t]=Math.max(0,Math.min(capNow()-Math.max(0,S.verdict[o]+dd.bonus[o])-dd.bonus[t],old+dv));if(S.verdict[t]>old)glowQ.add('v-'+t);render();break}
@@ -545,7 +571,7 @@ document.addEventListener('click',e=>{
  case'jury':S.cc.jury=v==='1';if(!S.cc.jury&&party&&party.host&&party.role==='jury'){party.role='aud';PR&&PR.presence({role:'aud'}).catch(()=>{});updPartyBtn()}render();break;
  case'cstart':S.cfg.red=String(S.cfg.red).trim()||'Red team';S.cfg.blue=String(S.cfg.blue).trim()||'Blue team';saveCfg();S.lobbyK='court';go('lobby');break;
  case'cnext':{const ps=cphases(tr);if(tr.ph>=ps.length-1){tr.run=false;if(listening&&D)D.stop().catch(()=>{});go('cverdict')}else setCPhase(tr.ph+1);break}
- case'object':if(tr.objs[t]>0&&!tr.obj){tr.wasRun=tr.run;if(tr.run){tr.left=Math.max(0,(tr.endAt-Date.now())/1000);tr.run=false}tr.obj={by:t,reason:null};flash('#2f2416','Objection!');beep(1);render()}break;
+ case'object':if(tr.objs[t]>0&&!tr.obj){tr.wasRun=tr.run;if(tr.run){tr.left=Math.max(0,(tr.endAt-Date.now())/1000);tr.run=false}tr.obj={by:t,reason:null};flash('#2f2416','Objection!');cue('int');render()}break;
  case'oreason':tr.obj.reason=v;tr.obj.ai=null;render();if(S.cc.judge==='ai'&&SAMPLE)aiObjection();break;
  case'oai':aiObjection();break;
  case'orule':{const o=tr.obj,s=v==='s';if(!s)tr.objs[o.by]--;tr.tx.push({ev:1,x:`${name(o.by)} objects (${o.reason}): ${s?'sustained':'overruled'}`});tr.obj=null;flash(s?'#16a34a':'var(--red)',s?'Sustained':'Overruled');if(tr.wasRun&&tr.left>0){tr.endAt=Date.now()+tr.left*1000;tr.run=true}render();break}
@@ -573,7 +599,10 @@ $('#partyBtn').addEventListener('click',()=>{pm.open=true;if(!party)pm.view='men
 $('#lookSel').addEventListener('change',e=>{setLook(e.target.value);if(S.screen==='setup')render()});
 setLook(look);
 
-function start(data){const f=fresh();S=data&&data.screen&&data.cc?{...f,...data,cfg:{...f.cfg,...data.cfg},cc:{...f.cc,...data.cc}}:f;if(S.debate)S.debate.run=false;if(S.trial)S.trial.run=false;render();
+function start(data){const f=fresh(),hot=data&&data.screen&&data.cc,keep=!hot&&!(savedParty&&!savedParty.host)?loadGame():null;
+ S=hot?{...f,...revive(data),cfg:{...f.cfg,...data.cfg},cc:{...f.cc,...data.cc}}:keep?{...f,...keep,cfg:{...f.cfg,...keep.cfg},cc:{...f.cc,...keep.cc}}:f;
+ [S.debate,S.trial].forEach(x=>{if(x&&x.run&&!(keep&&x.endAt>Date.now()))x.run=false});render();
+ if(keep)toast('Picked up where you left off');
  window.claude?.hot?.snapshot?.(()=>S);
  window.claude?.use?.('dictation').then(d=>{if(!d)return;D=d;
   d.onFinal(({text})=>{const dd=timer();partial='';if(!dd||!text||(S.screen!=='debate'&&S.screen!=='trial'))return;const p=curPh();const sp=speaker();if(p.k==='prep'||p.k==='research'||p.k==='review'||!sp)return;
@@ -582,7 +611,9 @@ function start(data){const f=fresh();S=data&&data.screen&&data.cc?{...f,...data,
   d.onState(({state})=>{listening=state==='listening';const m=$('#mic');if(m){m.classList.toggle('on',listening);$('#micl').textContent=micLabel()}});
   if(S.screen==='debate'||S.screen==='trial')render()}).catch(()=>{});
  if(STANDALONE)ROOM=makeMqRoom();else window.claude?.use?.('room').then(r=>{ROOM=r}).catch(()=>{});
- {const m=/^#party-([a-z0-9]{4})$/i.exec(location.hash||'');if(m){pm.open=true;pm.view='join';pm.code=m[1].toUpperCase();try{pm.nick=localStorage.getItem('dt-nick')||''}catch(e){}renderParty()}}
+ const hm=/^#party-([a-z0-9]{4})$/i.exec(location.hash||''),sp=savedParty;
+ if(sp&&(!hm||hm[1].toLowerCase()===sp.code))resumeParty(sp);
+ else{const m=hm;if(m){pm.open=true;pm.view='join';pm.code=m[1].toUpperCase();try{pm.nick=localStorage.getItem('dt-nick')||''}catch(e){}renderParty()}}
  window.claude?.use?.('sample').then(s=>{SAMPLE=s;if(['verdict','cverdict','trial'].includes(S.screen))render()}).catch(()=>{});
 }
 function updTx(){const x=$('#tx');if(x){x.innerHTML=txHtml();x.scrollTop=x.scrollHeight}const p=$('#partial');if(p)p.textContent=''}

@@ -34,10 +34,10 @@ function pubState(){const st={s:S.screen,n:[name('red'),name('blue')],sc:[S.scor
  return st}
 function pub(){if(!party||!party.host||!PR)return;lastPub=Date.now();PR.emit('state',pubState()).catch(()=>{})}
 
-async function createParty(){if(!ROOM){pm.err=STANDALONE?'Live sync is not available right now. Check your internet connection.':'Parties are not available in this view. Open the game on claude.ai while signed in.';renderParty();return}
- pm.busy=true;pm.err='';renderParty();const code=code4();
- try{PR=await ROOM.join('p-'+code);await PR.emit('state',{s:'home'})}catch(e){pm.busy=false;PR&&PR.leave&&PR.leave().catch(()=>{});PR=null;pm.err=e&&e.code==='not_permitted'?'Only the game\'s owner or an editor can host a party. You can still join one.':'Could not start a party. Check your connection and try again.';renderParty();return}
- party={code,host:true,role:S.hrole||null,seen:{}};pm.busy=false;pm.view='host';
+async function createParty(reuse){if(!ROOM){pm.err=STANDALONE?'Live sync is not available right now. Check your internet connection.':'Parties are not available in this view. Open the game on claude.ai while signed in.';renderParty();return}
+ pm.busy=true;pm.err='';renderParty();const code=reuse&&reuse.code||code4();
+ try{PR=await ROOM.join('p-'+code);if(!reuse)await PR.emit('state',{s:'home'})}catch(e){pm.busy=false;PR&&PR.leave&&PR.leave().catch(()=>{});PR=null;pm.err=e&&e.code==='not_permitted'?'Only the game\'s owner or an editor can host a party. You can still join one.':'Could not start a party. Check your connection and try again.';renderParty();return}
+ party={code,host:true,role:reuse?reuse.role:S.hrole||null,seen:{}};pm.busy=false;pm.view='host';if(reuse)pm.open=false;
  PR.presence({host:true,nick:'Host',...(party.role?{role:party.role}:{})}).catch(()=>{});
  PR.onPeers(ch=>{peers=[...ch.peers];if(ch.joined.length)pub();roleToasts();if(S.screen==='lobby'){render();renderParty();updPartyBtn();return}renderParty();updPartyBtn();updRosters();if(S.screen==='verdict'&&judgePoints())return;if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
  clearInterval(pubTimer);pubTimer=setInterval(pub,2500);pub();renderParty();updPartyBtn()}
@@ -45,20 +45,28 @@ async function createParty(){if(!ROOM){pm.err=STANDALONE?'Live sync is not avail
 function roleToasts(){if(!party||!party.host)return;const seen=party.seen||(party.seen={});const msgs=[];
  others().forEach(p=>{const r=pstr(p.presence.role,10),was=seen[p.peer];seen[p.peer]=r;if(r&&r!==was&&!LIVE.includes(S.screen)){const n=pstr(p.presence.nick,20)||'Someone';msgs.push(r==='aud'?(was?`${n} moved to the Audience`:`${n} joined the Audience`):`${n} joined ${S.screen==='lobby'?lobbyLabel(r):roleName(r,hostF())}`)}});
  if(msgs.length)toast(msgs.slice(-2).join(' · '))}
-async function joinParty(){const code=pm.code.trim().toLowerCase().replace(/[^a-z0-9]/g,''),nick=pm.nick.trim().slice(0,20);
+async function joinParty(reuse){const code=pm.code.trim().toLowerCase().replace(/[^a-z0-9]/g,''),nick=pm.nick.trim().slice(0,20);
  if(code.length!==4){pm.err='Party codes are 4 characters.';renderParty();return}if(!nick){pm.err='Type a nickname so others know who you are.';renderParty();return}
  if(!ROOM){pm.err=STANDALONE?'Live sync is not available right now. Check your internet connection.':'Parties are not available in this view. Open the game on claude.ai while signed in, from a link the host shared with you.';renderParty();return}
  pm.busy=true;pm.err='';renderParty();
- try{PR=await ROOM.join('p-'+code)}catch(e){pm.busy=false;pm.err='Could not join that party. Check the code and try again.';renderParty();return}
- party={code,host:false,nick,role:null,vote:null};pm.busy=false;pm.open=false;FS=null;
+ try{PR=await ROOM.join('p-'+code)}catch(e){pm.busy=false;pm.err='Could not join that party. Check the code and try again.';if(reuse){pm.open=true;pm.view='join'}renderParty();return}
+ party={code,host:false,nick,role:reuse&&ROLE_IDS.includes(reuse.role)?reuse.role:null,next:reuse&&reuse.next||null,vote:null};pm.busy=false;pm.open=false;FS=null;
  try{localStorage.setItem('dt-nick',nick)}catch(e){}
- PR.presence({nick}).catch(()=>{});
- PR.on('state',m=>{if(!m||!m.data||typeof m.data!=='object')return;FS=m.data;
+ PR.presence(party.role?{nick,role:party.role}:{nick}).catch(()=>{});if(reuse)toast('Back in party '+code.toUpperCase());
+ PR.on('state',m=>{if(!m||!m.data||typeof m.data!=='object')return;const prev=FS;FS=m.data;phoneCues(prev,FS);
   if(!party.role){party.role='aud';party.late=LIVE.includes(FS.s);PR.presence({role:'aud'}).catch(()=>{})}
   else if(party.role==='aud'&&party.next&&!LIVE.includes(FS.s)){const P=courtPros(FS)||'red';party.role=party.next==='pros'?P:party.next==='def'?other(P):party.next;party.next=null;party.late=false;PR.presence({role:party.role}).catch(()=>{})}const x=FS.t||FS.d;if(x){const l=Number(x.left)||0;if(x.run)fEnd=Date.now()+l*1000;else{fEnd=0;fLeft=l}}render()});
  PR.onPeers(ch=>{peers=[...ch.peers];if(party&&!party.host)render()});
  renderParty();updPartyBtn();render()}
 
+/* rejoin the same party after a refresh, with the same name and role */
+function resumeParty(sp,tries=0){if(party)return;if(!ROOM){if(tries<20)setTimeout(()=>resumeParty(sp,tries+1),500);return}
+ if(sp.host)createParty({code:sp.code,role:sp.role});else{pm.code=sp.code;pm.nick=sp.nick||'';if(pm.nick)joinParty(sp);else{pm.open=true;pm.view='join';renderParty()}}}
+/* phones: buzz and chime when your team gets the floor, buzz when time runs out */
+function phoneCues(a,b){if(!party||party.host||!a||!b)return;const x=a.d||a.t,y=b.d||b.t,me=party.role;if(!x||!y)return;
+ const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+ if((me==='red'||me==='blue')&&y.who===me&&x.who!==me&&b.s===a.s){vib(200);cue('turn');toast('Your team has the floor')}
+ if(y.left===0&&x.left>0&&y.k===x.k)vib([120,80,120])}
 function leaveParty(){if(PR)PR.leave().catch(()=>{});PR=null;party=null;FS=null;peers=[];clearInterval(pubTimer);pm={...pm,open:false,view:'menu',err:''};renderParty();updPartyBtn();render()}
 
 function updPartyBtn(){const b=$('#partyBtn');if(!b)return;b.textContent=party?(party.host?`Party ${party.code.toUpperCase()} · ${others().length}${party.role?' · You: '+roleName(party.role,hostF()):''}`:`In party ${party.code.toUpperCase()}`):'Join / create a party';b.classList.toggle('on',!!party)}
@@ -112,7 +120,8 @@ function judgePoints(){const v=S.verdict,d=S.debate;if(!party||!party.host||!v||
 
 /* ---------- follower view ---------- */
 function fclockTxt(){const l=fEnd?Math.max(0,(fEnd-Date.now())/1000):fLeft,s=Math.ceil(l);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-setInterval(()=>{const c=$('#fclock');if(c&&fEnd){c.textContent=fclockTxt();c.classList.toggle('urg',fEnd-Date.now()<10000)}},250);
+const fcls=()=>{const s=Math.ceil(fEnd?Math.max(0,(fEnd-Date.now())/1000):fLeft);return s===0?'zero':s<=10?'urg':''};
+setInterval(()=>{const c=$('#fclock');if(c&&fEnd){c.textContent=fclockTxt();c.classList.toggle('urg',fcls()==='urg');c.classList.toggle('zero',fcls()==='zero')}},250);
 function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>esc(t==='red'?N[0]:N[1]);
  const head=`<div class="fhead"><div><small>Party</small><b>${me.code.toUpperCase()}</b></div><div><small>You</small><b>${esc(me.nick)}</b></div><div><small>Role</small><b>${esc(roleName(me.role,f)||'None yet')}</b></div><button type="button" data-pact="fleave">Leave</button></div>`;
  if(!f)return head+`<div class="wrap fwait"><h2>Waiting for the host</h2><p class="muted">You're in. The game will appear here as soon as the host's screen sends an update.</p></div>`;
@@ -126,7 +135,7 @@ function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>es
  const mates=myTeam?peers.filter(p=>!p.sameTab&&p.presence.role===myTeam).map(p=>esc(pstr(p.presence.nick,20)||'Someone')):[];
  const teamLine=myTeam?`<p class="small" style="margin:0;color:${court?ccol(myTeam,courtPros(f)):tcol(myTeam)};font-weight:700">You're on ${court?'the '+roleName(myTeam,f):nm(myTeam)}${mates.length?' with '+mates.join(', '):''}.</p>`:'';
  let body='';
- const clock=(x)=>`<div class="fmid"><div class="muted small" style="font-weight:700">${esc(x.pn)}</div><div class="who" style="color:${x.who?tcol(x.who):'var(--ink)'}">${x.who?nm(x.who)+(x.who===myTeam?' (your team)':''):x.k==='prep'?'Getting ready':'Everyone prepares'}</div>${x.k==='prep'?'':`<div class="clock" id="fclock">${fclockTxt()}</div><div class="muted small">${x.run?'Clock running':'Clock paused'}</div>`}</div>`;
+ const clock=(x)=>`<div class="fmid"><div class="muted small" style="font-weight:700">${esc(x.pn)}</div><div class="who" style="color:${x.who?tcol(x.who):'var(--ink)'}">${x.who?nm(x.who)+(x.who===myTeam?' (your team)':''):x.k==='prep'?'Getting ready':'Everyone prepares'}</div>${x.k==='prep'?'':`<div class="clock ${fcls()}" id="fclock">${fclockTxt()}</div><div class="muted small">${x.run?'Clock running':'Clock paused'}</div>`}</div>`;
  switch(f.s){
  case'board':body=f.bd?`<h2 class="ftitle" style="color:${tcol(f.bd.t)}">${nm(f.bd.t)} is picking a tile</h2><div class="board" style="grid-template-columns:repeat(${f.bd.c.length},minmax(0,1fr))">${f.bd.c.map(c=>`<div class="cat">${esc(c[0])}</div>`).join('')}${Array.from({length:Math.max(...f.bd.c.map(c=>c[1].length))},(_,r)=>f.bd.c.map(c=>{const x=c[1][r];return!x?'<div></div>':x[1]?`<div class="done ${x[1]==='red'||x[1]==='blue'?x[1]:'tie'}">${esc(String(x[0]))}</div>`:`<div class="tile" style="display:grid;place-items:center">${esc(String(x[0]))}</div>`}).join('')).join('')}</div>`:'';break;
  case'pick':body=`<h2 class="ftitle">${f.pk?nm(f.pk)+' is choosing a topic':'The host is choosing a topic'}</h2><p class="muted">Topic ${Math.min((+f.r||0)+1,3)} of 3.</p>`;break;
