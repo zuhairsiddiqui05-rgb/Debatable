@@ -10,9 +10,9 @@ function makeMqRoom(){
  return{join:async(name)=>{
   if(!window.mqtt)throw err('upstream_error','Sync library missing.');
   const base='debatetable/v1/'+name+'/',ptopic=base+'p/'+me;
-  const client=await connectAny({clientId:'dt_'+me,clean:true,keepalive:20,will:{topic:ptopic,payload:'',retain:true,qos:0}});
+  const client=await connectAny({clientId:'dt_'+me,clean:true,keepalive:10,will:{topic:ptopic,payload:'',retain:true,qos:0}});
   const subs={},peerSubs=[],pres={},map=new Map();let left=false,sentState=false;
-  const snapshot=()=>{const now=Date.now();return[...map.values()].filter(p=>p.peer===me||now-p.ts<75000).map(p=>({peer:p.peer,by:null,isMe:p.peer===me,sameTab:p.peer===me,kind:'viewer',guest:false,presence:p.presence,updatedAt:p.ts}))};
+  const snapshot=()=>{const now=Date.now();return[...map.values()].filter(p=>p.peer===me||now-p.ts<45000).map(p=>({peer:p.peer,by:null,isMe:p.peer===me,sameTab:p.peer===me,kind:'viewer',guest:false,presence:p.presence,updatedAt:p.ts}))};
   const notify=(joined=[])=>{const ch={peers:snapshot(),joined,left:[],updated:[]};peerSubs.forEach(f=>{try{f(ch)}catch(e){}})};
   client.on('message',(topic,buf)=>{const s=buf.toString();
    if(topic===base+'state'){if(!s)return;let d;try{d=JSON.parse(s)}catch(e){return}(subs.state||[]).forEach(f=>{try{f({topic:'state',data:d,peer:'host',by:null,isMe:false,sameTab:false,kind:'viewer',guest:false})}catch(e){}});return}
@@ -28,7 +28,10 @@ function makeMqRoom(){
   const wake=()=>{if(!left&&document.visibilityState==='visible'&&!client.connected){try{client.reconnect()}catch(e){}}};
   document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);
   // a real page close (not a back/forward cache) disconnects cleanly so no will fires
-  window.addEventListener('pagehide',e=>{if(!e.persisted&&!left){try{client.end(false)}catch(x){}}});
+  // and clears our seat right away, so the host stops showing us in a role. A refresh rejoins within a
+  // second or two with the same peer id, nickname and role (saved per tab), so nothing is lost.
+  window.addEventListener('pagehide',e=>{if(!e.persisted&&!left){try{client.publish(ptopic,'',{retain:true});client.end(false)}catch(x){}}});
+  window.addEventListener('pageshow',e=>{if(e.persisted&&!left)pubP()});
   return{name,
    emit:async(topic,data)=>{if(topic==='state')sentState=true;client.publish(base+topic,JSON.stringify(data),{retain:topic==='state'})},
    on:(topic,fn)=>{(subs[topic]=subs[topic]||[]).push(fn);return()=>{subs[topic]=(subs[topic]||[]).filter(f=>f!==fn)}},

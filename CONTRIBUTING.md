@@ -99,6 +99,10 @@ These were decided by Zuhair. Check before changing them:
 - Roles lock once a game starts, until the final screen (debates) or the verdict reveal (Courtroom).
 - People who join mid-game land in the Audience, follow along live, and their picked role starts next round or case.
 - In the Courtroom, say Prosecution and Defense, never Red and Blue. Colors: brown for Prosecution, dark grey for Defense, black for the Judge.
+- Only one judge at a time. The first person to take the seat keeps it; anyone else who picks Judge stays in the Audience.
+- Courtroom setup has "Who decides?": Judge only, Jury only, or Judge and jury. With Jury only there's no judge seat, jurors vote on every objection, and the jury's verdict is final.
+- Every objection shows a 10 second OBJECTION! popup on all screens. The judge rules (Sustain the Objection / Overrule the Objection), or the jurors vote. If time runs out with no ruling, the objection is sustained; a jury goes by the votes cast, and a tie or no votes means sustained.
+- Leaving the party (closing the tab or tapping Leave) frees your role right away. A refresh rejoins with the same role.
 - The public site has a human judge only. There's no AI judge or mic there, and it should stay free with no accounts.
 - Keep the look light and clean.
 

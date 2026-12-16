@@ -172,6 +172,34 @@ button.chip{cursor:pointer}
 /* timer: Back and Next on one row, Back stays small */
 .ctl2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;width:100%;margin-top:8px}
 .ctl2 button[data-act$="prev"]{padding-inline:14px;color:var(--mut)}
+/* objection popup: a big stamp from corner to corner, a 10 second bar, and the ruling buttons */
+.objpop{position:fixed;inset:0;z-index:12;display:grid;grid-template-rows:auto 1fr auto;background:rgba(24,18,12,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:hidden;animation:objfade .2s ease both}
+.objstamp{position:absolute;left:50%;top:50%;width:140vw;display:grid;place-items:center;pointer-events:none;transform:translate(-50%,-50%) rotate(-30deg);animation:objslam .45s cubic-bezier(.2,1.5,.4,1) both}
+@supports (width:hypot(1px,1px)) and (rotate:atan2(1px,1px)){.objstamp{width:hypot(100vw,100vh);transform:translate(-50%,-50%) rotate(calc(-1 * atan2(100vh,100vw)))}}
+.objstamp span{display:block;width:88%;text-align:center;font-family:var(--hfont);font-weight:900;letter-spacing:.04em;line-height:1;color:#e23a2e;font-size:clamp(44px,12vw,220px);padding:.14em .2em;border:.08em solid #e23a2e;border-radius:.12em;outline:.025em solid #e23a2e;outline-offset:-.16em;background:rgba(255,251,247,.94);box-shadow:0 18px 60px rgba(0,0,0,.35)}
+@supports (width:hypot(1px,1px)){.objstamp span{font-size:calc(hypot(100vw,100vh) / 10.5)}}
+.objtop{position:relative;display:flex;justify-content:center;align-items:center;gap:10px;padding:18px 16px 0;flex-wrap:wrap}
+.objtop span{color:#fff;font-weight:800;font-size:clamp(16px,2vw,20px);padding:8px 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.objtop .objx{position:absolute;right:14px;top:14px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);min-height:36px;padding:0 14px;font-size:14px}
+.objbot{grid-row:3;position:relative;display:grid;justify-items:center;gap:10px;padding:16px 16px 0;background:linear-gradient(transparent,rgba(0,0,0,.45) 40%)}
+.objwho{margin:0;color:#fff;font-weight:800;font-size:clamp(20px,3vw,30px);text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+.objsmall{margin:0;color:#f1ece6;font-size:14px;text-align:center}
+.objbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,560px)}
+.objbtns button{min-height:58px;font-weight:800;font-size:16px;border:0;border-radius:16px;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.objbtns .s{background:#16a34a}.objbtns .o{background:#d9342b}
+.objbtns button[aria-pressed=true]{outline:4px solid #fff;outline-offset:2px}
+.objtally{display:flex;gap:10px}.objtally span{background:#fff;border-radius:999px;padding:8px 18px;font-weight:800;font-size:16px}.objtally .s{color:#146c35}.objtally .o{color:#b42318}.objtally b{font-size:20px;margin-left:4px}
+.objbar{width:100vw;height:12px;background:rgba(255,255,255,.2);margin-top:6px}
+.objbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e23a2e,#f59e0b);transform-origin:left;animation-name:objbar;animation-timing-function:linear;animation-fill-mode:both}
+.objres{font-family:var(--hfont);font-weight:900;font-size:clamp(40px,8vw,84px);padding:4px 28px;border:6px solid;border-radius:16px;background:#fff;transform:rotate(-4deg);animation:stamp .45s cubic-bezier(.2,1.6,.4,1) both}
+.objres.s{color:#16a34a}.objres.o{color:#d9342b}
+.objbot:has(.objres){padding-bottom:28px}
+@keyframes objbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes objfade{from{opacity:0}to{opacity:1}}
+@keyframes objslam{0%{opacity:0;scale:2.2}60%{opacity:1;scale:.94}100%{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){.objstamp,.objpop,.objres{animation-duration:.01s}}
+.froles button.taken{opacity:.5}
+body:has(.objpop) #toast{bottom:auto;top:84px}
 /* undo the last locked score */
 .undobar{max-width:760px;margin:14px auto 0;padding:10px 12px 10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);font-size:15px}
 .undobar button{font-weight:800;padding:8px 16px}
