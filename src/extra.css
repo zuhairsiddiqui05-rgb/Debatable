@@ -200,3 +200,6 @@ button.chip{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.objstamp,.objpop,.objres{animation-duration:.01s}}
 .froles button.taken{opacity:.5}
 body:has(.objpop) #toast{bottom:auto;top:84px}
+/* undo the last locked score */
+.undobar{max-width:760px;margin:14px auto 0;padding:10px 12px 10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);font-size:15px}
+.undobar button{font-weight:800;padding:8px 16px}

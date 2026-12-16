@@ -94,7 +94,7 @@ function newDebate(topic,opts={}){
  const first=opts.first||(S.round%2?'blue':'red');
  S.used.push(topic.q);
  S.debate={topic,side,value:opts.value||0,tile:opts.tile||null,speakers:{red:'',blue:''},ph:0,left:0,run:false,endAt:0,ints:{red:+S.cfg.ints,blue:+S.cfg.ints},floor:first,tx:[],notes:'',bonus:{red:0,blue:0},first,picked:opts.picked||null};
- S.verdict=null;go('debate');
+ S.verdict=null;S.undo=null;go('debate');
 }
 function pickList(){const cats=S.pick.cat==='All'?selCats():[S.pick.cat];const pool=cats.flatMap(c=>topicsOf(c).map(x=>({...x,cat:c}))).filter(t=>!S.used.includes(t.q));return shuffle(pool).slice(0,6)}
 function toPick(){S.pick={cat:'All',sel:null,list:[]};S.pick.list=pickList();S.screen='pick'}
@@ -102,10 +102,10 @@ function toPick(){S.pick={cat:'All',sel:null,list:[]};S.pick.list=pickList();S.s
 function newDeck(){const pool=CASES.filter(c=>S.ctype==='mixed'||c.type===S.ctype);const fresh=pool.filter(c=>!S.usedCases.includes(c.title)),seen=pool.filter(c=>S.usedCases.includes(c.title));
  if(fresh.length<cTrials())S.usedCases=S.usedCases.filter(t=>!pool.some(c=>c.title===t));
  S.cdeck=[...shuffle(fresh),...shuffle(seen)].map(c=>c.title)}
-function startCourt(){S.score={red:0,blue:0};S.clog=[];S.cwin=null;newDeck();newTrial()}
+function startCourt(){S.undo=null;S.score={red:0,blue:0};S.clog=[];S.cwin=null;newDeck();newTrial()}
 function newTrial(){if(!S.cdeck||!S.cdeck.length)newDeck();const t0=S.cdeck.shift();const cs=CASES.find(c=>c.title===t0);S.usedCases=S.usedCases.filter(t=>t!==cs.title);S.usedCases.push(cs.title);
  S.trial={id:Date.now().toString(36),n:S.clog.length+1,cs,pros:S.pros,ph:0,left:0,run:false,endAt:0,objs:{red:+S.cc.objs,blue:+S.cc.objs},lawyers:{red:'',blue:''},tx:[],notes:'',obj:null,votes:{g:0,n:0},ruling:null,ai:null,revealed:false};
- go('trial')}
+ S.undo=null;go('trial')}
 
 /* ---------- render ---------- */
 let lastScreen='';
@@ -119,7 +119,7 @@ function render(){
  $('#sr').textContent=fmt(S.score.red);$('#sb').textContent=fmt(S.score.blue);
  const html=({home:vHome,modes:vModes,cats:vCats,subs:vSubs,setup:vSetup,board:vBoard,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal,cfinal:vCfinal,lobby:vLobby})[S.screen]();
  const fresh=S.screen!==lastScreen;
- a.innerHTML=fresh?`<div class="screen">${html}</div>`:`<div>${html}</div>`;
+ const ub=undoBar();a.innerHTML=fresh?`<div class="screen">${ub}${html}</div>`:`<div>${ub}${html}</div>`;
  if(S.screen==='debate'||S.screen==='trial')paint();
  if(fresh){lastScreen=S.screen;try{window.scrollTo(0,0)}catch(e){}}
   glow();
@@ -390,7 +390,7 @@ function vCfinal(){const P=S.pros,Df=other(P),w=S.cwin;return`<div class="wrap" 
  <div class="loglist">${S.clog.map((l,i)=>`<div><span>Trial ${i+1}: ${esc(l.t)} <span class="muted small">${l.g?'Guilty':'Not guilty'}${l.g===l.truth?', justice served':l.truth?', got away with it':', innocent convicted'}</span></span><span class="tag" style="background:${ccol(l.w,P)};color:#fff">${l.w===P?'Prosecution':'Defense'} +1</span></div>`).join('')}</div>
  <div class="row"><button class="pri go" data-act="cagain" type="button">Play again</button><button data-act="goto" data-v="csetup" type="button">Change settings</button><button data-act="goto" data-v="home" type="button">Home</button></div></div>`}
 
-function startDebate(){const c=S.cfg;
+function startDebate(){const c=S.cfg;S.undo=null;
  S.score={red:0,blue:0};S.log=[];S.round=0;S.turn='red';S.used=[];S.p3=null;
  if(c.mode==='jeopardy'){S.board=selCats().slice(0,6).map(cat=>({cat,tiles:shuffle(topicsOf(cat)).slice(0,c.rows).map((tp,i)=>({v:(i+1)*100,t:{...tp,cat},done:0}))}));S.screen='board'}
  else toPick();
@@ -430,10 +430,20 @@ setInterval(()=>{if(!S||(S.screen!=='debate'&&S.screen!=='trial'))return;const d
 function beep(n){try{if(!actx)return;for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=n>1?660:880;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*.35;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)}}catch(e){}}
 function setPhase(i){const d=S.debate,p=phases(d)[i];d.ph=i;d.left=p.secs;d.run=false;d.warned=false;if(p.k!=='prep')d.tx.push({ev:1,x:p.name+(p.who&&p.who!=='floor'?', '+name(p.who):'')+' begins'});if(p.k==='open')d.floor=d.first;if(p.who)cue('turn');render()}
 function setCPhase(i){const tr=S.trial,p=cphases(tr)[i];tr.ph=i;tr.left=p.secs;tr.run=false;tr.warned=false;tr.tx.push({ev:1,x:p.name+(p.who?', '+(p.who==='pros'?'Prosecution':'Defense'):'')+' begins'});if(p.who)cue('turn');render()}
+/* ---------- undo the last locked score or ruling ---------- */
+function keepUndo(){const {undo,...rest}=S;S.undo=JSON.stringify(rest)}
+const UNDO_ON=['board','pick','final','creveal','cfinal'];
+function undoBar(){if(!S.undo||!UNDO_ON.includes(S.screen))return'';
+ let txt;if(S.screen==='creveal'||S.screen==='cfinal'){const l=S.clog[S.clog.length-1];txt=l?`Ruling locked in: <b>${l.g?'Guilty':'Not guilty'}</b>, ${l.w===S.pros?'Prosecution':'Defense'} +1.`:'Ruling locked in.'}
+ else{const l=S.log[S.log.length-1];txt=l?`Points locked in: <b style="color:var(--redt)">${esc(name('red'))} ${fmt(l.r)}</b>, <b style="color:var(--bluet)">${esc(name('blue'))} ${fmt(l.b)}</b>.`:'Points locked in.'}
+ return`<div class="undobar" role="status"><span>${txt} Made a mistake?</span><button type="button" data-act="undo">↶ Undo</button></div>`}
+function undoLast(){if(!S.undo)return;const u=revive(JSON.parse(S.undo)),ct=!!u.trial&&u.screen==='cverdict';
+ const jr=ct&&party&&party.host?(others().find(p=>p.presence.role==='judge'&&p.presence.jr)||{presence:{}}).presence.jr:null;
+ S={...u,undo:null};if(ct&&jr)S.trial.skipJr=JSON.stringify(jr);lastScreen='';toast(ct?'Ruling undone. Rule again.':'Score undone. Fix the points and lock in again.');render()}
 function flash(t,txt){const f=$('#flash');f.innerHTML=`<div style="background:${t}">${esc(txt)}</div>`;setTimeout(()=>{f.innerHTML=''},1700)}
 
 /* ---------- scoring ---------- */
-function lock(){const d=S.debate,v=S.verdict,cap=capNow();
+function lock(){const d=S.debate,v=S.verdict,cap=capNow();keepUndo();
  let [r,b]=fitCap(v.red+d.bonus.red,v.blue+d.bonus.blue,cap);
  const w=r===b?'tie':r>b?'red':'blue';let g;
  if(S.cfg.mode==='jeopardy'){g=w==='tie'?d.value/2:d.value;if(w==='tie'){S.score.red+=g;S.score.blue+=g;glowQ.add('score-red');glowQ.add('score-blue')}else{S.score[w]+=g;glowQ.add('score-'+w)}const tl=S.board[d.tile[0]].tiles[d.tile[1]];tl.done=1;tl.win=w;S.turn=w==='tie'?other(S.turn):w}
@@ -443,7 +453,7 @@ function lock(){const d=S.debate,v=S.verdict,cap=capNow();
  else if(S.round<TOTAL&&!(S.round>=2&&S.score.red!==S.score.blue))toPick();
  else S.screen='final';
  if(S.screen==='final')beep(2);render()}
-function rule(g){const tr=S.trial;if(tr.ruling)return;tr.ruling=g;const win=g==='g'?tr.pros:other(tr.pros);S.score[win]+=1;glowQ.add('score-'+win);
+function rule(g){const tr=S.trial;if(tr.ruling)return;keepUndo();tr.ruling=g;const win=g==='g'?tr.pros:other(tr.pros);S.score[win]+=1;glowQ.add('score-'+win);
  S.clog.push({t:tr.cs.title,c:tr.cs.charge,g:g==='g',truth:tr.cs.truth.guilty,w:win});if(S.score[win]>=cNeed())S.cwin=win;beep(2);go('creveal')}
 
 /* ---------- AI ---------- */
@@ -587,6 +597,7 @@ document.addEventListener('click',e=>{
  case'aijudge':aiJudge();break;
  case'summ':summarize();break;
  case'lock':lock();break;
+ case'undo':undoLast();break;
  case'back':go('debate');break;
   // courtroom
  case'ctype':S.ctype=v;go('csetup');break;
@@ -608,7 +619,7 @@ document.addEventListener('click',e=>{
  case'rule':rule(v);break;
  case'cai':aiVerdict();break;
  case'cback':tr.jv=null;go('trial');break;
- case'reveal':tr.revealed=true;beep(1);render();break;
+ case'reveal':tr.revealed=true;S.undo=null;beep(1);render();break;
  case'nextcase':newTrial();break;
  case'cfinal':go('cfinal');break;
  case'cmatch':S.cc.match=v;render();break;

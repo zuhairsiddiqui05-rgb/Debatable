@@ -63,7 +63,7 @@ async function joinParty(reuse){const code=pm.code.trim().toLowerCase().replace(
  party={code,host:false,nick,role:reuse&&ROLE_IDS.includes(reuse.role)?reuse.role:null,next:reuse&&reuse.next||null,vote:null};pm.busy=false;pm.open=false;FS=null;
  try{localStorage.setItem('dt-nick',nick)}catch(e){}
  PR.presence(party.role?{nick,role:party.role}:{nick}).catch(()=>{});if(reuse)toast('Back in party '+code.toUpperCase());
- PR.on('state',m=>{if(!m||!m.data||typeof m.data!=='object')return;const prev=FS;FS=m.data;phoneCues(prev,FS);
+ PR.on('state',m=>{if(!m||!m.data||typeof m.data!=='object')return;const prev=FS;FS=m.data;phoneCues(prev,FS);if(prev&&prev.s!=='verdict'&&FS.s==='verdict'&&party.jp)party.jp=null;
   if(!party.role){party.role='aud';party.late=LIVE.includes(FS.s);PR.presence({role:'aud'}).catch(()=>{})}
   else if(party.role==='aud'&&party.next&&!LIVE.includes(FS.s)){const P=courtPros(FS)||'red';party.role=party.next==='pros'?P:party.next==='def'?other(P):party.next;party.next=null;party.late=false;PR.presence({role:party.role}).catch(()=>{})}
   if(party.role==='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');party.role='aud';PR.presence({role:'aud'}).catch(()=>{})}
@@ -127,7 +127,7 @@ document.addEventListener('input',e=>{if(e.target.id==='pcode')pm.code=e.target.
 function phoneVotes(){const tr=S.trial;const v={g:0,n:0};if(!party||!party.host||!tr)return v;if(party.role==='jury'&&party.hvote&&party.hvote.id===tr.id)v[party.hvote.v]++;others().forEach(p=>{const x=p.presence.vote;if(x&&typeof x==='object'&&x.id===tr.id&&(x.v==='g'||x.v==='n'))v[x.v]++});return v}
 
 const phoneJurors=()=>party&&party.host?others().filter(p=>p.presence.role==='jury').length+(party.role==='jury'?1:0):0;
-function judgePhone(){const tr=S.trial;if(!party||!party.host||!tr||tr.jv!=='g')return null;const jd=judgeId();const p=others().find(p=>p.peer===jd&&p.presence.role==='judge'&&p.presence.jr&&p.presence.jr.id===tr.id&&(p.presence.jr.v==='g'||p.presence.jr.v==='n'));return p?p.presence.jr.v:null}
+function judgePhone(){const tr=S.trial;if(!party||!party.host||!tr||tr.jv!=='g')return null;const jd=judgeId();const p=others().find(p=>p.peer===jd&&p.presence.role==='judge'&&p.presence.jr&&p.presence.jr.id===tr.id&&(p.presence.jr.v==='g'||p.presence.jr.v==='n')&&JSON.stringify(p.presence.jr)!==tr.skipJr);return p?p.presence.jr.v:null}
 
 function judgePoints(){const v=S.verdict,d=S.debate;if(!party||!party.host||!v||!d)return false;const jd=judgeId();const p=others().find(p=>p.peer===jd&&p.presence.role==='judge'&&p.presence.jp&&p.presence.jp.k===S.round+':'+d.topic.q);if(!p)return false;const j=p.presence.jp,cap=capNow();
  let ch=false;const fc=fitCap(Math.round(+j.r||0),Math.round(+j.b||0),cap);['red','blue'].forEach((t,i)=>{const n=fc[i];if(n!==v[t]){if(n>v[t])glowQ.add('v-'+t);v[t]=n;ch=true}});
