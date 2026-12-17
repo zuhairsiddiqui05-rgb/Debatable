@@ -12,10 +12,10 @@ const subSel=c=>((S.cfg.subs||{})[c]||[]).filter(x=>(SUBS[c]||[]).includes(x));
 const topicsOf=c=>{const sel=subSel(c);return sel.length?BANK[c].filter(t=>t.s&&t.s.some(x=>sel.includes(x))):BANK[c]};
 const subCount=(c,x)=>BANK[c].filter(t=>t.s&&t.s.includes(x)).length;
 const ALL=CATS.flatMap(c=>BANK[c].map(t=>({...t,cat:c})));
-const MODES={single:['Single topic','Best of three debates. If a team leads after two, they win. A tie means a third. Pick each topic from the bank, shuffle, or write your own.'],pick:['Pick for your opponent','Each team picks a topic and side for the other. If a team leads after two debates, they win. A tie means a third: both teams pick again, and a coin flip decides which topic you debate.']};
+const MODES={single:['Single topic','Best of three debates. If a team leads after two, they win. A tie means a third. Pick each topic from the bank, shuffle, or write your own.'],pick:['Pick for your opponent','Each team picks a topic and side for the other. If a team leads after two debates, they win. A tie means a third, and a coin flip decides which topic you debate.']};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const other=t=>t==='red'?'blue':'red';
-const DEFCFG={red:'Red team',blue:'Blue team',mode:'single',research:60,opening:60,open:5,ints:2,judge:'human',cap:5,cats:null,subs:{}};
+const DEFCFG={red:'Red team',blue:'Blue team',mode:'single',research:60,opening:60,open:5,ints:2,tb:'replay',judge:'human',cap:5,cats:null,subs:{}};
 const DEFCC={judge:'human',jury:false,jurors:6,review:120,opening:60,build:4,objs:2,match:'bo',bo:3};
 /* who decides in court: 'judge' (judge only), 'jury' (jury only) or 'both'. cc.jury stays true whenever there's a jury */
 const normCC=c=>{if(!['judge','jury','both'].includes(c.dec))c.dec=c.jury?'both':'judge';c.jury=c.dec!=='judge';return c};
@@ -33,7 +33,9 @@ const name=t=>S.cfg[t]||(t==='red'?'Red team':'Blue team');
 const TOTAL=3;
 const capNow=()=>+S.cfg.cap||5;
 const fitCap=(r,b,cap)=>{r=Math.max(0,Math.min(cap,r));b=Math.max(0,Math.min(cap-r,b));return[r,b]};
-/* Pick for your opponent: Red picks topic 1, Blue picks topic 2. A tiebreaker has both teams pick (Red first), then a coin flip chooses which pick is played */
+/* Pick for your opponent: Red picks topic 1, Blue picks topic 2. Tiebreaker (cfg.tb): 'replay' = a coin flip picks topic 1 or topic 2 to debate again;
+   'new' = both teams pick a new topic (Red first), then a coin flip chooses which pick is played */
+const tbNew=()=>S.cfg.tb==='new';
 const picker=()=>S.round===0?'red':S.round===1?'blue':(S.p3&&S.p3.red?'blue':'red');
 const p3Ready=()=>S.cfg.mode==='pick'&&S.round>=2&&!!(S.p3&&S.p3.red&&S.p3.blue);
 const FLIP_MS=1900;
@@ -96,12 +98,13 @@ const rname=t=>S.trial&&t===S.trial.pros?'Prosecution':'Defense';
 function newDebate(topic,opts={}){
  const side=opts.side||(Math.random()<.5?{red:'a',blue:'b'}:{red:'b',blue:'a'});
  const first=opts.first||(S.round%2?'blue':'red');
- S.used.push(topic.q);
+ S.used.push(topic.q);if(opts.picked&&S.round<2)(S.picks=S.picks||[]).push({topic,side,picked:opts.picked,first});
  S.debate={topic,side,value:opts.value||0,tile:opts.tile||null,speakers:{red:'',blue:''},ph:0,left:0,run:false,endAt:0,ints:{red:+S.cfg.ints,blue:+S.cfg.ints},floor:first,tx:[],notes:'',bonus:{red:0,blue:0},first,picked:opts.picked||null};
  S.verdict=null;S.undo=null;go('debate');
 }
 function pickList(){const cats=S.pick.cat==='All'?selCats():[S.pick.cat];const pool=cats.flatMap(c=>topicsOf(c).map(x=>({...x,cat:c}))).filter(t=>!S.used.includes(t.q)&&!(S.p3&&S.p3.red&&S.p3.red.topic.q===t.q));return shuffle(pool).slice(0,6)}
-function toPick(){S.pick={cat:'All',sel:null,list:[]};S.pick.list=pickList();S.screen='pick'}
+function toPick(){S.pick={cat:'All',sel:null,list:[]};S.pick.list=pickList();S.screen='pick';
+ if(S.cfg.mode==='pick'&&S.round>=2&&!tbNew()&&!S.p3){const P=S.picks||[],r=P.find(x=>x.picked==='red'),b=P.find(x=>x.picked==='blue');if(r&&b)S.p3={red:r,blue:b,re:1}}}
 /* shuffle a fresh deck each game: cases not seen in recent games come first, no repeats within a game */
 function newDeck(){const pool=CASES.filter(c=>S.ctype==='mixed'||c.type===S.ctype);const fresh=pool.filter(c=>!S.usedCases.includes(c.title)),seen=pool.filter(c=>S.usedCases.includes(c.title));
  if(fresh.length<cTrials())S.usedCases=S.usedCases.filter(t=>!pool.some(c=>c.title===t));
@@ -184,6 +187,8 @@ function vSetup(){const c=S.cfg;return`<div class="wrap">${back('cats')}
   <label>Interruptions per team<input type="number" id="o-ints" data-cfg="ints" min="0" max="10" value="${c.ints}"></label>
   <label>Judge points per topic (split between both teams)<input type="number" id="o-cap" data-cfg="cap" min="1" max="100" value="${c.cap}"></label>
  </div></section>
+ ${c.mode==='pick'?`<section class="sec" style="padding-top:0"><h2>Tiebreaker</h2><div class="seg"><button type="button" data-act="tb" data-v="replay" aria-pressed="${!tbNew()}">Flip between topics 1 and 2</button><button type="button" data-act="tb" data-v="new" aria-pressed="${tbNew()}">Both teams pick new topics</button></div>
+  <p class="note">${tbNew()?'If it\'s tied after two, both teams pick a new topic and side for each other. Then a coin flip decides which one you debate.':'If it\'s tied after two, a coin flip decides whether you debate topic 1 or topic 2 again, with the same sides.'}</p></section>`:''}
  <section class="sec" style="padding-top:0"><h2>Judge</h2>
   ${STANDALONE?'<p class="note" style="margin:0">A person judges: they score both teams after each debate and can give +1 bonus points during it. Bonuses count toward the points for that topic.</p>':`<div class="seg"><button type="button" data-act="judge" data-v="human" aria-pressed="${c.judge==='human'}">Human judge</button><button type="button" data-act="judge" data-v="ai" aria-pressed="${c.judge==='ai'}">AI judge</button></div>
   <p class="note">${c.judge==='ai'?'The AI judge listens through this device\'s microphone, keeps a live transcript, then scores both teams with reasons. The mic works in Chrome, Edge or the Claude desktop app. You can adjust its scores before locking them in.':'A person scores both teams after each debate and can give +1 bonus points during it.'}</p>`}
@@ -194,7 +199,7 @@ function vSetup(){const c=S.cfg;return`<div class="wrap">${back('cats')}
 
 
 function vPick(){if(p3Ready())return vFlip();const p=S.pick,m=S.cfg.mode,pk=m==='pick'?picker():null,tg=pk&&other(pk),sel=p.sel,cats=selCats();
- const head=m==='pick'?`<h2 style="font-size:clamp(24px,3.4vw,34px);color:${tcol(pk)}">${esc(name(pk))}, choose ${esc(name(tg))}'s topic</h2><p class="muted" style="margin:8px 0 0">Pick a topic, then choose which side ${esc(name(tg))} has to argue. ${esc(name(pk))} takes the other side.</p>${S.round===2?`<p class="note" style="margin:10px 0 0"><b>Tiebreaker:</b> both teams pick a topic for each other, then a coin flip decides which one you debate.${pk==='blue'?` ${esc(name('red'))}'s pick is locked in and stays hidden until the flip.`:` ${esc(name('blue'))} picks next.`}</p>`:''}`:`<h2 style="font-size:clamp(24px,3.4vw,34px)">Choose the topic</h2><p class="muted" style="margin:8px 0 0">Sides are assigned at random and can be swapped before the clock starts.</p>`;
+ const head=m==='pick'?`<h2 style="font-size:clamp(24px,3.4vw,34px);color:${tcol(pk)}">${esc(name(pk))}, choose ${esc(name(tg))}'s topic</h2><p class="muted" style="margin:8px 0 0">Pick a topic, then choose which side ${esc(name(tg))} has to argue. ${esc(name(pk))} takes the other side.</p>${S.round===2&&tbNew()?`<p class="note" style="margin:10px 0 0"><b>Tiebreaker:</b> both teams pick a topic for each other, then a coin flip decides which one you debate.${pk==='blue'?` ${esc(name('red'))}'s pick is locked in and stays hidden until the flip.`:` ${esc(name('blue'))} picks next.`}</p>`:''}`:`<h2 style="font-size:clamp(24px,3.4vw,34px)">Choose the topic</h2><p class="muted" style="margin:8px 0 0">Sides are assigned at random and can be swapped before the clock starts.</p>`;
  return`<div class="wrap" style="padding-block:28px 48px">${roundProg()}<div style="margin-top:14px">${head}${leadsLine()}</div>
  <div class="chips">${(cats.length>1?['All',...cats]:cats).map(c=>`<button type="button" data-act="pcat" data-v="${esc(c)}" aria-pressed="${p.cat===c||(cats.length===1)}">${esc(c)}</button>`).join('')}<button type="button" data-act="shuf">Shuffle</button></div>
  <div class="sugg">${p.list.length?p.list.map((t,i)=>`<button type="button" class="topic" data-act="psel" data-i="${i}" aria-pressed="${!!sel&&sel.q===t.q}"><small>${esc(t.cat)}</small><strong>${esc(t.q)}</strong></button>`).join(''):'<p class="muted">Every topic here has been used. Pick another category or write your own.</p>'}</div>
@@ -207,8 +212,8 @@ function vPick(){if(p3Ready())return vFlip();const p=S.pick,m=S.cfg.mode,pk=m===
 /* who leads each team this round, once leaders have started taking turns */
 const leadsLine=()=>{if(!party||!party.host||!S.lrot||!Object.keys(S.lrot).length)return'';const f=hostF(),x=['red','blue'].map(t=>leadNick(t)?`${leadName(t,f)} <b>${esc(leadNick(t))}</b>`:'').filter(Boolean);return x.length?`<p class="muted small" style="margin:8px 0 0">This round: ${x.join(' · ')}. Leaders take turns, so nobody leads two rounds in a row.</p>`:''};
 function vFlip(){const P=S.p3,w=P.flip,spin=flipSpin(),done=w&&!spin;
- const card=t=>{const x=P[t],tg=other(t);return`<div class="fcard ${t}${done?(w===t?' win':' lose'):''}"><small>${esc(name(t))}'s pick for ${esc(name(tg))}</small><h3>${esc(x.topic.q)}</h3><p class="muted small" style="margin:0">${esc(name(tg))} argues <b>${esc(x.topic[x.side[tg]])}</b> · ${esc(name(t))} argues <b>${esc(x.topic[x.side[t]])}</b></p>${done&&w===t?'<span class="fwin">The coin picked this one</span>':''}</div>`};
- return`<div class="wrap" style="padding-block:28px 48px">${roundProg()}<div style="margin-top:14px"><h2 style="font-size:clamp(24px,3.4vw,34px)">Tiebreaker coin flip</h2>${leadsLine()}<p class="muted" style="margin:8px 0 0">${done?`It landed on ${esc(name(w))}. You'll debate ${esc(name(w))}'s pick.`:'Both teams have picked. Flip the coin to see which topic you debate.'}</p></div>
+ const card=t=>{const x=P[t],tg=other(t);return`<div class="fcard ${t}${done?(w===t?' win':' lose'):''}"><small>${P.re?`Topic ${t==='red'?1:2}, picked by ${esc(name(t))}`:`${esc(name(t))}'s pick for ${esc(name(tg))}`}</small><h3>${esc(x.topic.q)}</h3><p class="muted small" style="margin:0">${esc(name(tg))} argues <b>${esc(x.topic[x.side[tg]])}</b> · ${esc(name(t))} argues <b>${esc(x.topic[x.side[t]])}</b></p>${done&&w===t?'<span class="fwin">The coin picked this one</span>':''}</div>`};
+ return`<div class="wrap" style="padding-block:28px 48px">${roundProg()}<div style="margin-top:14px"><h2 style="font-size:clamp(24px,3.4vw,34px)">Tiebreaker coin flip</h2>${leadsLine()}<p class="muted" style="margin:8px 0 0">${done?`It landed on ${esc(name(w))}. You'll debate ${P.re?`topic ${w==='red'?1:2} again`:`${esc(name(w))}'s pick`}.`:(P.re?'It\'s tied. Flip the coin to see which of the first two topics you debate again.':'Both teams have picked. Flip the coin to see which topic you debate.')}</p></div>
  <div class="flipgrid">${card('red')}<div class="coin${spin?' spin to-'+w:w?' at-'+w:''}" aria-hidden="true"><i class="cr">${esc(name('red').slice(0,1).toUpperCase())}</i><i class="cb">${esc(name('blue').slice(0,1).toUpperCase())}</i></div>${card('blue')}</div>
  <div class="row" style="justify-content:center">${!w?'<button class="pri go" data-act="flip" type="button">Flip the coin</button>':done?'<button class="pri go" data-act="flipgo" type="button">Start debate</button>':'<span class="muted">Flipping…</span>'}</div></div>`}
 
@@ -406,7 +411,7 @@ function vCfinal(){const P=S.pros,Df=other(P),w=S.cwin;return`<div class="wrap" 
  <div class="row"><button class="pri go" data-act="cagain" type="button">Play again</button><button data-act="goto" data-v="csetup" type="button">Change settings</button><button data-act="goto" data-v="home" type="button">Home</button></div></div>`}
 
 function startDebate(){const c=S.cfg;S.undo=null;
- S.score={red:0,blue:0};S.log=[];S.round=0;S.turn='red';S.used=[];S.p3=null;S.lrot=null;S.lhist=null;
+ S.score={red:0,blue:0};S.log=[];S.round=0;S.turn='red';S.used=[];S.p3=null;S.picks=[];S.lrot=null;S.lhist=null;
  toPick();
  render()}
 
@@ -591,6 +596,7 @@ document.addEventListener('click',e=>{
  case'catnone':S.cfg.cats=[];updCats();break;
  case'catgo':saveCfg();go('setup');break;
  case'judge':S.cfg.judge=v;render();break;
+ case'tb':S.cfg.tb=v==='new'?'new':'replay';saveCfg();render();break;
  case'look':setLook(v);render();break;
  case'start':{const c=S.cfg;c.red=String(c.red).trim()||'Red team';c.blue=String(c.blue).trim()||'Blue team';saveCfg();S.lobbyK='debate';go('lobby');break}
  case'dgo':startDebate();break;
@@ -603,7 +609,7 @@ document.addEventListener('click',e=>{
  case'shuf':S.pick.sel=null;S.pick.list=pickList();render();break;
  case'psel':S.pick.sel=S.pick.list[b.dataset.i];S.pick.custom=0;render();break;
  case'startsingle':newDebate(S.pick.sel);break;
- case'assign':{const pk=picker(),tg=other(pk),o={side:{[tg]:v,[pk]:v==='a'?'b':'a'},picked:pk,first:tg};if(S.round>=2){S.p3={...(S.p3||{}),[pk]:{topic:{...S.pick.sel},...o}};if(!p3Ready())toPick();render();break}newDebate(S.pick.sel,o);break}
+ case'assign':{const pk=picker(),tg=other(pk),o={side:{[tg]:v,[pk]:v==='a'?'b':'a'},picked:pk,first:tg};if(S.round>=2&&tbNew()){S.p3={...(S.p3||{}),[pk]:{topic:{...S.pick.sel},...o}};if(!p3Ready())toPick();render();break}newDebate(S.pick.sel,o);break}
  case'flip':if(!p3Ready()||S.p3.flip)break;S.p3.flip=Math.random()<.5?'red':'blue';S.p3.at=Date.now();render();setTimeout(()=>{if(S.screen==='pick')render()},FLIP_MS+50);break;
  case'flipgo':{if(!p3Ready()||!S.p3.flip||flipSpin())break;const x=S.p3[S.p3.flip];newDebate(x.topic,{side:x.side,picked:x.picked,first:x.first});break}
  case'swap':d.side={red:d.side.blue,blue:d.side.red};render();break;

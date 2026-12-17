@@ -106,7 +106,7 @@ These were decided by Zuhair. Check before changing them:
 - Every team has one leader: Red Chief, Blue Captain, Lead Prosecutor, Lead Defense, Lead Juror. Everyone else is an agent (Red Agent, Blue Agent, Prosecutor, Defense Attorney, Juror). There's no lead judge. Players pick a team first, then leader or agent.
 - In games that can run more than 2 rounds (Single topic, Pick for your opponent, Courtroom Best of 3 or more), leaders take turns: the Red Chief, Blue Captain, Lead Prosecutor and Lead Defense can't lead two rounds in a row. The next teammate who hasn't led yet takes over. A team of one keeps its leader. The Lead Juror doesn't rotate.
 - Courtroom: if a game with a jury starts with exactly one juror and nobody in the judge's seat, that juror becomes the judge and the game runs as Judge only.
-- Pick for your opponent tiebreaker: both teams pick a topic and side for the other, then a coin flip picks which one is debated.
+- Pick for your opponent tiebreaker: by default a coin flip picks topic 1 or topic 2 to debate again (same sides). The setup option "Both teams pick new topics" has both teams pick a new topic and side for the other, then the coin picks one.
 - Leaders give the opening speeches. After that, anyone on a team can interrupt or object from their phone, and whoever interrupts takes the floor.
 - The judge runs the clock from their phone (Start/Pause, +30s, Next phase). The host's screen keeps those buttons as a backup, except +30s, which only the judge has. With no judge, the Lead Juror can add 30 seconds.
 - The Lead Juror's vote breaks jury ties, on objections and on the verdict.

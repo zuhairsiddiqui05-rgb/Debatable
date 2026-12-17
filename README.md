@@ -37,7 +37,7 @@ Each team's leader (Red Chief, Blue Captain) gives the opening, whatever they ac
 The two modes:
 
 - **Single topic**: best of three debates. If a team leads after two, they win. A tie means a third debate. Topics come from the bank, a shuffle, or the host types their own.
-- **Pick for your opponent**: each team picks a topic and side for the other team. Also best of three. For a tiebreaker, both teams pick a topic for each other again, and a coin flip decides which of the two you debate.
+- **Pick for your opponent**: each team picks a topic and side for the other team. Also best of three. If it's tied after two, a coin flip decides which of the first two topics you debate again. A setup option, "Both teams pick new topics", has each team pick a new topic for the other instead, and the coin decides between those.
 
 Topic categories include Basketball, Football, UFC, Politics, Food, Popular Video Games, Anime and Superheroes. Anime, Video Games and Superheroes have **subsections** (like Naruto, One Piece, GTA, Halo, Batman, The Boys). Pick "All" or choose the ones you want.
 
