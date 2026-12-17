@@ -12,10 +12,10 @@ const subSel=c=>((S.cfg.subs||{})[c]||[]).filter(x=>(SUBS[c]||[]).includes(x));
 const topicsOf=c=>{const sel=subSel(c);return sel.length?BANK[c].filter(t=>t.s&&t.s.some(x=>sel.includes(x))):BANK[c]};
 const subCount=(c,x)=>BANK[c].filter(t=>t.s&&t.s.includes(x)).length;
 const ALL=CATS.flatMap(c=>BANK[c].map(t=>({...t,cat:c})));
-const MODES={jeopardy:['Jeopardy','A board of categories. Teams take turns picking tiles, and the winner of each debate banks the tile\'s points.'],single:['Single topic','Best of three debates. If a team leads after two, they win. A tie means a third. Pick each topic from the bank, shuffle, or write your own.'],pick:['Pick for your opponent','Each team picks a topic and side for the other. If a team leads after two debates, they win. A tie means a third, and a coin flip decides who picks it.']};
+const MODES={single:['Single topic','Best of three debates. If a team leads after two, they win. A tie means a third. Pick each topic from the bank, shuffle, or write your own.'],pick:['Pick for your opponent','Each team picks a topic and side for the other. If a team leads after two debates, they win. A tie means a third: both teams pick again, and a coin flip decides which topic you debate.']};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const other=t=>t==='red'?'blue':'red';
-const DEFCFG={red:'Red team',blue:'Blue team',mode:'jeopardy',research:60,opening:60,open:5,ints:2,judge:'human',rows:3,cap:5,cats:null,subs:{}};
+const DEFCFG={red:'Red team',blue:'Blue team',mode:'single',research:60,opening:60,open:5,ints:2,judge:'human',cap:5,cats:null,subs:{}};
 const DEFCC={judge:'human',jury:false,jurors:6,review:120,opening:60,build:4,objs:2,match:'bo',bo:3};
 /* who decides in court: 'judge' (judge only), 'jury' (jury only) or 'both'. cc.jury stays true whenever there's a jury */
 const normCC=c=>{if(!['judge','jury','both'].includes(c.dec))c.dec=c.jury?'both':'judge';c.jury=c.dec!=='judge';return c};
@@ -24,16 +24,20 @@ const ctName=k=>k==='mixed'?'Mixed cases':CTYPES[k][0];
 const cTrials=()=>S.cc.match==='quick'?1:(+S.cc.bo||3);
 const cNeed=()=>Math.ceil(cTrials()/2);
 let saved={};try{saved=JSON.parse(localStorage.getItem('dt-cfg4')||'{}')}catch(e){}
-const fresh=()=>({screen:'home',cfg:{...DEFCFG,...(saved.cfg||{}),...(STANDALONE?{judge:'human'}:{})},cc:normCC({...DEFCC,...(saved.cc||{}),...(STANDALONE?{judge:'human'}:{})}),score:{red:0,blue:0},board:null,turn:'red',round:0,debate:null,log:[],used:[],pick:{cat:'All',sel:null,list:[]},verdict:null,p3:null,q:'',trial:null,ctype:null,usedCases:[],pros:'red',cdeck:[],clog:[],cwin:null});
+const fixMode=c=>{if(!MODES[c.mode])c.mode='single';return c};
+const fresh=()=>({screen:'home',cfg:fixMode({...DEFCFG,...(saved.cfg||{}),...(STANDALONE?{judge:'human'}:{})}),cc:normCC({...DEFCC,...(saved.cc||{}),...(STANDALONE?{judge:'human'}:{})}),score:{red:0,blue:0},turn:'red',round:0,debate:null,log:[],used:[],pick:{cat:'All',sel:null,list:[]},verdict:null,p3:null,q:'',trial:null,ctype:null,usedCases:[],pros:'red',cdeck:[],clog:[],cwin:null});
 let S;
 let D=null,SAMPLE=null,listening=false,partial='',actx=null;
 const glowQ=new Set();
 const name=t=>S.cfg[t]||(t==='red'?'Red team':'Blue team');
 const TOTAL=3;
-const multi=()=>S.cfg.mode!=='jeopardy';
 const capNow=()=>+S.cfg.cap||5;
 const fitCap=(r,b,cap)=>{r=Math.max(0,Math.min(cap,r));b=Math.max(0,Math.min(cap-r,b));return[r,b]};
-const picker=()=>S.round===0?'red':S.round===1?'blue':(S.score.red<S.score.blue?'red':S.score.blue<S.score.red?'blue':(S.p3||(S.p3=Math.random()<.5?'red':'blue')));
+/* Pick for your opponent: Red picks topic 1, Blue picks topic 2. A tiebreaker has both teams pick (Red first), then a coin flip chooses which pick is played */
+const picker=()=>S.round===0?'red':S.round===1?'blue':(S.p3&&S.p3.red?'blue':'red');
+const p3Ready=()=>S.cfg.mode==='pick'&&S.round>=2&&!!(S.p3&&S.p3.red&&S.p3.blue);
+const FLIP_MS=1900;
+const flipSpin=()=>!!(S.p3&&S.p3.flip&&Date.now()-S.p3.at<FLIP_MS);
 const LOOKS=[['clean','Clean','Soft cards, rounded, light',['#fff1f1','#fff','#eef3ff']],['broadcast','Broadcast','Bold TV scoreboard',['#e5484d','#1a1f33','#3e63dd']],['playful','Playful','Bubbly and colorful',['#ffc7d3','#6c5ce7','#bfe0ff']],['minimal','Minimal','White, thin lines, quiet',['#fff','#e5484d','#3e63dd']]];
 let look='clean';try{look=localStorage.getItem('dt-look')||'clean'}catch(e){}
 function setLook(k){look=k;document.documentElement.dataset.look=k;const sel=$('#lookSel');if(sel)sel.value=k;try{localStorage.setItem('dt-look',k)}catch(e){}}
@@ -41,7 +45,7 @@ const saveCfg=()=>{try{localStorage.setItem('dt-cfg4',JSON.stringify({cfg:S.cfg,
 /* ---------- keep the game through a refresh (per tab, so a second tab starts fresh) ---------- */
 const GAME_KEY='dt-game',PARTY_KEY='dt-party',KEEP_MS=6*3600e3;
 const SETUPS=['home','modes','cats','subs','setup','ctype','csetup'];
-const revive=s=>{if(s&&s.cc)normCC(s.cc);if(s&&s.trial&&s.trial.cs)s.trial.cs=CASES.find(c=>c.title===s.trial.cs.title)||s.trial.cs;return s};
+const revive=s=>{if(s&&s.cfg&&!MODES[s.cfg.mode])return null;if(s&&s.cc)normCC(s.cc);if(s&&s.trial&&s.trial.cs)s.trial.cs=CASES.find(c=>c.title===s.trial.cs.title)||s.trial.cs;return s};
 function saveGame(){if(!S||(party&&!party.host))return;try{if(SETUPS.includes(S.screen))sessionStorage.removeItem(GAME_KEY);else{const x=timer();if(x&&x.run)x.left=Math.max(0,(x.endAt-Date.now())/1000);sessionStorage.setItem(GAME_KEY,JSON.stringify({at:Date.now(),s:S}))}}catch(e){}}
 function loadGame(){try{const o=JSON.parse(sessionStorage.getItem(GAME_KEY)||'null');if(o&&o.s&&o.s.screen&&o.s.cc&&Date.now()-o.at<KEEP_MS)return revive(o.s)}catch(e){}return null}
 let savedParty=null;try{const o=JSON.parse(sessionStorage.getItem(PARTY_KEY)||'null');if(o&&o.code&&Date.now()-o.at<KEEP_MS)savedParty=o}catch(e){}
@@ -96,13 +100,21 @@ function newDebate(topic,opts={}){
  S.debate={topic,side,value:opts.value||0,tile:opts.tile||null,speakers:{red:'',blue:''},ph:0,left:0,run:false,endAt:0,ints:{red:+S.cfg.ints,blue:+S.cfg.ints},floor:first,tx:[],notes:'',bonus:{red:0,blue:0},first,picked:opts.picked||null};
  S.verdict=null;S.undo=null;go('debate');
 }
-function pickList(){const cats=S.pick.cat==='All'?selCats():[S.pick.cat];const pool=cats.flatMap(c=>topicsOf(c).map(x=>({...x,cat:c}))).filter(t=>!S.used.includes(t.q));return shuffle(pool).slice(0,6)}
+function pickList(){const cats=S.pick.cat==='All'?selCats():[S.pick.cat];const pool=cats.flatMap(c=>topicsOf(c).map(x=>({...x,cat:c}))).filter(t=>!S.used.includes(t.q)&&!(S.p3&&S.p3.red&&S.p3.red.topic.q===t.q));return shuffle(pool).slice(0,6)}
 function toPick(){S.pick={cat:'All',sel:null,list:[]};S.pick.list=pickList();S.screen='pick'}
 /* shuffle a fresh deck each game: cases not seen in recent games come first, no repeats within a game */
 function newDeck(){const pool=CASES.filter(c=>S.ctype==='mixed'||c.type===S.ctype);const fresh=pool.filter(c=>!S.usedCases.includes(c.title)),seen=pool.filter(c=>S.usedCases.includes(c.title));
  if(fresh.length<cTrials())S.usedCases=S.usedCases.filter(t=>!pool.some(c=>c.title===t));
  S.cdeck=[...shuffle(fresh),...shuffle(seen)].map(c=>c.title)}
-function startCourt(){S.undo=null;S.score={red:0,blue:0};S.clog=[];S.cwin=null;newDeck();newTrial()}
+/* courtroom with a jury: if the game starts with exactly one juror and nobody in the judge's seat, that juror becomes the judge
+   and this game runs as Judge only (settings go back to what they were next time the host opens court setup) */
+function loneJuror(){S.fj=null;if(!S.cc.jury)return;const P=party&&party.host;
+ const jurors=P?[...(party.role==='jury'?['host']:[]),...others().filter(p=>p.presence.role==='jury').map(p=>p.peer)]:(S.hrole==='jury'?['host']:[]);
+ const judge=hasJudge()&&(P?!!judgeId():S.hrole==='judge');if(jurors.length!==1||judge)return;const id=jurors[0];
+ S.decWas=S.decWas||S.cc.dec;S.cc.dec='judge';normCC(S.cc);
+ if(id!=='host')S.fj=id;else if(P){party.role='judge';party.lead=false;PR&&PR.presence({role:'judge',lead:false}).catch(()=>{});updPartyBtn()}else{S.hrole='judge';S.hlead=false}
+ setTimeout(()=>toast(`Only one juror and no judge, so ${id==='host'?'you are':nickOf(id)+' is'} the judge for this game`),300)}
+function startCourt(){S.undo=null;S.score={red:0,blue:0};S.clog=[];S.cwin=null;S.lrot=null;S.lhist=null;loneJuror();newDeck();newTrial()}
 function newTrial(){if(!S.cdeck||!S.cdeck.length)newDeck();const t0=S.cdeck.shift();const cs=CASES.find(c=>c.title===t0);S.usedCases=S.usedCases.filter(t=>t!==cs.title);S.usedCases.push(cs.title);
  S.trial={id:Date.now().toString(36),n:S.clog.length+1,cs,pros:S.pros,ph:0,left:0,run:false,endAt:0,objs:{red:+S.cc.objs,blue:+S.cc.objs},lawyers:{red:'',blue:''},tx:[],notes:'',obj:null,votes:{g:0,n:0},ruling:null,ai:null,revealed:false};
  S.undo=null;go('trial')}
@@ -117,7 +129,7 @@ function render(){
  {const ct=kindOf(S.screen)==='court',pr=S.pros;$('#nr0').textContent=ct?(pr==='red'?'Prosecution':'Defense'):name('red');$('#nb0').textContent=ct?(pr==='blue'?'Prosecution':'Defense'):name('blue');
   const pr0=$('#pills [data-g=score-red]'),pb0=$('#pills [data-g=score-blue]');if(pr0&&pb0){pr0.classList.toggle('cp',ct&&pr==='red');pr0.classList.toggle('cd',ct&&pr!=='red');pb0.classList.toggle('cp',ct&&pr==='blue');pb0.classList.toggle('cd',ct&&pr!=='blue');pr0.style.order=ct&&pr!=='red'?2:'';pb0.style.order=ct&&pr==='blue'?0:''}}
  $('#sr').textContent=fmt(S.score.red);$('#sb').textContent=fmt(S.score.blue);
- const html=({home:vHome,modes:vModes,cats:vCats,subs:vSubs,setup:vSetup,board:vBoard,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal,cfinal:vCfinal,lobby:vLobby})[S.screen]();
+ const html=({home:vHome,modes:vModes,cats:vCats,subs:vSubs,setup:vSetup,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal,cfinal:vCfinal,lobby:vLobby})[S.screen]();
  const fresh=S.screen!==lastScreen;
  const ub=undoBar();a.innerHTML=fresh?`<div class="screen">${ub}${html}</div>`:`<div>${ub}${html}</div>`;
  if(S.screen==='debate'||S.screen==='trial')paint();
@@ -125,28 +137,28 @@ function render(){
   glow();
  if(party&&party.host)pub();updPartyBtn();saveParty();saveGame();wakeSync();
 }
-function go(s){S.screen=s;render()}
+function go(s){if(s==='csetup'&&S.decWas){S.cc.dec=S.decWas;normCC(S.cc);S.decWas=null}S.screen=s;render()}
 function glow(){if(!glowQ.size)return;const ks=[...glowQ];glowQ.clear();
  requestAnimationFrame(()=>requestAnimationFrame(()=>ks.forEach(k=>document.querySelectorAll(`[data-g="${k}"]`).forEach(el=>{el.classList.add('gain');clearTimeout(el._g);el._g=setTimeout(()=>el.classList.remove('gain'),1000)}))))}
 const fmt=n=>Number.isInteger(n)?n:n.toFixed(1);
-const roundProg=()=>multi()?`<div class="prog">${S.round>=2?'Tiebreaker topic':`Topic ${S.round+1}, best of ${TOTAL}`} ${Array.from({length:TOTAL},(_,i)=>`<i class="${i<=S.round?'on':''}"></i>`).join('')}</div>`:'';
+const roundProg=()=>`<div class="prog">${S.round>=2?'Tiebreaker topic':`Topic ${S.round+1}, best of ${TOTAL}`} ${Array.from({length:TOTAL},(_,i)=>`<i class="${i<=S.round?'on':''}"></i>`).join('')}</div>`;
 const back=(to,label='Back')=>`<button class="back" data-act="goto" data-v="${to}" type="button">← ${label}</button>`;
 const GAVEL=`<svg viewBox="0 0 220 170" aria-hidden="true"><ellipse cx="110" cy="152" rx="92" ry="12" fill="#e4d6bb"/><rect x="40" y="128" width="140" height="22" rx="6" fill="#8a6239"/><rect x="40" y="128" width="140" height="7" rx="3" fill="#a87b4c"/><g transform="rotate(-32 110 80)"><rect x="104" y="40" width="14" height="110" rx="7" fill="#6e4a28"/><rect x="62" y="18" width="98" height="44" rx="10" fill="#7a5130"/><rect x="62" y="18" width="98" height="12" rx="6" fill="#9b6c42"/><rect x="56" y="22" width="10" height="36" rx="4" fill="#c9a067"/><rect x="156" y="22" width="10" height="36" rx="4" fill="#c9a067"/></g></svg>`;
 const PODIUMS=`<svg viewBox="0 0 240 150" aria-hidden="true"><rect x="20" y="60" width="80" height="80" rx="10" fill="#e5484d"/><rect x="20" y="60" width="80" height="14" rx="7" fill="#ff8a8d"/><rect x="140" y="60" width="80" height="80" rx="10" fill="#3e63dd"/><rect x="140" y="60" width="80" height="14" rx="7" fill="#7f9bff"/><circle cx="60" cy="34" r="16" fill="#1a1f33"/><circle cx="180" cy="34" r="16" fill="#1a1f33"/><rect x="104" y="96" width="32" height="6" rx="3" fill="#1a1f33" opacity=".35"/></svg>`;
 
 function vHome(){return`<div class="landing" id="land">
- <button class="panel l" data-act="land" data-v="l" type="button"><div><h1>Gamemodes</h1><p style="margin-top:12px">Red vs blue debates on sports, politics, anime, food and more.</p></div>${PODIUMS}<ul><li>Jeopardy</li><li>Single topic</li><li>Pick for your opponent</li></ul><span class="cta">Play →</span></button>
+ <button class="panel l" data-act="land" data-v="l" type="button"><div><h1>Debate</h1><p style="margin-top:12px">Red vs blue debates on sports, politics, anime, food and more.</p></div>${PODIUMS}<ul><li>Single topic</li><li>Pick for your opponent</li></ul><span class="cta">Play →</span></button>
  <button class="panel r" data-act="land" data-v="r" type="button"><div><h1>Courtroom</h1><p style="margin-top:12px">Prosecution vs defense. Argue a crime case with real evidence, then find out what really happened.</p></div>${GAVEL}<ul><li>Homicides</li><li>Robberies</li><li>Money Laundering</li></ul><span class="cta">Enter court →</span></button>
 </div>`}
 
 function vModes(){return`<div class="wrap">${back('home','Home')}<div class="lead"><h2>Choose a game mode</h2></div>
  <div class="bigmodes">${Object.entries(MODES).map(([k,[t,p]])=>`<button data-act="pickmode" data-v="${k}" type="button"><b>${t}</b><p>${p}</p></button>`).join('')}</div></div>`}
 
-function vCats(){const sel=selCats(),j=S.cfg.mode==='jeopardy',q=S.q.trim().toLowerCase(),list=catMatch(q),chosen=S.cfg.cats||CATS,n=chosen.filter(c=>BANK[c]).length,bad=n===0||(j&&n>6);
- return`<div class="wrap">${back('modes')}<div class="lead"><h2>Choose your categories</h2><p>${j?'Pick up to 6 for the Jeopardy board.':'Topics will be drawn from the categories you pick.'}</p></div>
+function vCats(){const sel=selCats(),q=S.q.trim().toLowerCase(),list=catMatch(q),chosen=S.cfg.cats||CATS,n=chosen.filter(c=>BANK[c]).length,bad=n===0;
+ return`<div class="wrap">${back('modes')}<div class="lead"><h2>Choose your categories</h2><p>Topics will be drawn from the categories you pick.</p></div>
  <div class="search"><input type="search" id="catq" placeholder="Search categories" value="${esc(S.q)}" aria-label="Search categories" autocomplete="off"></div>
  <div class="clist" id="clist">${catRows(list,chosen)}</div>
- <div class="catbar"><button type="button" data-act="catall">Select all</button><button type="button" data-act="catnone">Clear</button><span class="muted small" id="catn">${n} selected${j&&n>6?', remove '+(n-6):''}</span><button class="pri go" data-act="catgo" type="button" id="catgo" ${bad?'disabled':''}>Continue</button></div></div>`}
+ <div class="catbar"><button type="button" data-act="catall">Select all</button><button type="button" data-act="catnone">Clear</button><span class="muted small" id="catn">${n} selected</span><button class="pri go" data-act="catgo" type="button" id="catgo" ${bad?'disabled':''}>Continue</button></div></div>`}
 const catMatch=q=>CATS.filter(c=>c.toLowerCase().includes(q)||(SUBS[c]||[]).some(x=>x.toLowerCase().includes(q)));
 const subLabel=c=>{const sel=subSel(c);return sel.length?(sel.length<=2?sel.join(', '):sel.length+' picked'):'All'};
 const catRows=(list,chosen)=>list.length?list.map(c=>SUBS[c]?`<button class="crow hassub" type="button" data-act="opensub" data-v="${esc(c)}" aria-pressed="${chosen.includes(c)}"><i class="box"></i><span class="cname">${esc(c)}<small>${chosen.includes(c)?esc(subLabel(c)):'Tap to pick'} · ${SUBS[c].length} ${c==='Superheroes'?'heroes':c==='Anime'?'shows':'games'}</small></span><span>${topicsOf(c).length} topics</span><b class="chev" aria-hidden="true">›</b></button>`:`<button class="crow" type="button" data-act="cat" data-v="${esc(c)}" aria-pressed="${chosen.includes(c)}"><i class="box"></i>${esc(c)}<span>${BANK[c].length} topics</span></button>`).join(''):'<p class="muted">No category matches that search.</p>';
@@ -170,7 +182,6 @@ function vSetup(){const c=S.cfg;return`<div class="wrap">${back('cats')}
   <label>Opening speech (seconds)<input type="number" id="o-opening" data-cfg="opening" min="10" max="600" step="5" value="${c.opening}"></label>
   <label>Open round (minutes)<input type="number" id="o-open" data-cfg="open" min="1" max="30" value="${c.open}"></label>
   <label>Interruptions per team<input type="number" id="o-ints" data-cfg="ints" min="0" max="10" value="${c.ints}"></label>
-  ${c.mode==='jeopardy'?`<label>Tiles per category<select id="o-rows" data-cfg="rows">${[1,2,3,4].map(n=>`<option ${n==c.rows?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
   <label>Judge points per topic (split between both teams)<input type="number" id="o-cap" data-cfg="cap" min="1" max="100" value="${c.cap}"></label>
  </div></section>
  <section class="sec" style="padding-top:0"><h2>Judge</h2>
@@ -181,15 +192,10 @@ function vSetup(){const c=S.cfg;return`<div class="wrap">${back('cats')}
  <section class="sec" style="padding-top:0;padding-bottom:48px"><button class="pri go" data-act="start" type="button">Start game</button></section>
 </div>`}
 
-function vBoard(){const t=S.turn,n=S.board.length;return`<div class="wrap">
- <div class="turn"><h2 style="color:${tcol(t)}">${esc(name(t))}, pick a tile</h2><button data-act="endgame" type="button">End game</button></div>
- <div class="board" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${S.board.map(c=>`<div class="cat">${esc(c.cat)}</div>`).join('')}
- ${Array.from({length:S.board[0].tiles.length},(_,r)=>S.board.map((c,ci)=>{const tl=c.tiles[r];if(!tl)return'<div></div>';if(tl.done)return`<div class="done ${tl.win}">${tl.win==='tie'?'Tie':esc(name(tl.win))}<br>+${tl.win==='tie'?tl.v/2:tl.v}</div>`;return`<button class="tile" data-act="tile" data-c="${ci}" data-r="${r}" type="button">${tl.v}</button>`}).join('')).join('')}
- </div><p class="muted small" style="padding-bottom:40px">Each tile hides a debate from that category. The winner banks the points and picks next.</p></div>`}
 
-function vPick(){const p=S.pick,m=S.cfg.mode,pk=m==='pick'?picker():null,tg=pk&&other(pk),sel=p.sel,cats=selCats();
- const head=m==='pick'?`<h2 style="font-size:clamp(24px,3.4vw,34px);color:${tcol(pk)}">${esc(name(pk))}, choose ${esc(name(tg))}'s topic</h2><p class="muted" style="margin:8px 0 0">Pick a topic, then choose which side ${esc(name(tg))} has to argue. ${esc(name(pk))} takes the other side.${S.round===2?` ${esc(name(pk))} picks this one because ${S.score.red===S.score.blue?'a coin flip said so':'they\'re behind'}.`:''}</p>`:`<h2 style="font-size:clamp(24px,3.4vw,34px)">Choose the topic</h2><p class="muted" style="margin:8px 0 0">Sides are assigned at random and can be swapped before the clock starts.</p>`;
- return`<div class="wrap" style="padding-block:28px 48px">${roundProg()}<div style="margin-top:14px">${head}</div>
+function vPick(){if(p3Ready())return vFlip();const p=S.pick,m=S.cfg.mode,pk=m==='pick'?picker():null,tg=pk&&other(pk),sel=p.sel,cats=selCats();
+ const head=m==='pick'?`<h2 style="font-size:clamp(24px,3.4vw,34px);color:${tcol(pk)}">${esc(name(pk))}, choose ${esc(name(tg))}'s topic</h2><p class="muted" style="margin:8px 0 0">Pick a topic, then choose which side ${esc(name(tg))} has to argue. ${esc(name(pk))} takes the other side.</p>${S.round===2?`<p class="note" style="margin:10px 0 0"><b>Tiebreaker:</b> both teams pick a topic for each other, then a coin flip decides which one you debate.${pk==='blue'?` ${esc(name('red'))}'s pick is locked in and stays hidden until the flip.`:` ${esc(name('blue'))} picks next.`}</p>`:''}`:`<h2 style="font-size:clamp(24px,3.4vw,34px)">Choose the topic</h2><p class="muted" style="margin:8px 0 0">Sides are assigned at random and can be swapped before the clock starts.</p>`;
+ return`<div class="wrap" style="padding-block:28px 48px">${roundProg()}<div style="margin-top:14px">${head}${leadsLine()}</div>
  <div class="chips">${(cats.length>1?['All',...cats]:cats).map(c=>`<button type="button" data-act="pcat" data-v="${esc(c)}" aria-pressed="${p.cat===c||(cats.length===1)}">${esc(c)}</button>`).join('')}<button type="button" data-act="shuf">Shuffle</button></div>
  <div class="sugg">${p.list.length?p.list.map((t,i)=>`<button type="button" class="topic" data-act="psel" data-i="${i}" aria-pressed="${!!sel&&sel.q===t.q}"><small>${esc(t.cat)}</small><strong>${esc(t.q)}</strong></button>`).join(''):'<p class="muted">Every topic here has been used. Pick another category or write your own.</p>'}</div>
  <details class="card" style="margin-top:16px" ${p.custom?'open':''}><summary style="cursor:pointer;font-weight:700">Write your own topic</summary>
@@ -198,6 +204,13 @@ function vPick(){const p=S.pick,m=S.cfg.mode,pk=m==='pick'?picker():null,tg=pk&&
   <button class="pri" type="submit" style="justify-self:start">Use this topic</button></form></details>
  ${sel?`<div class="card" style="margin-top:18px;display:grid;gap:14px"><h3 style="font-size:22px">${esc(sel.q)}</h3>${m==='pick'?`<p class="muted" style="margin:0">${esc(name(tg))} argues:</p><div class="sides">${['a','b'].map(v=>`<button type="button" class="${tg==='red'?'r':'b'}" data-act="assign" data-v="${v}">${esc(sel[v])}</button>`).join('')}</div>`:`<button class="pri go" style="justify-self:start" data-act="startsingle" type="button">Start debate</button>`}</div>`:''}
  </div>`}
+/* who leads each team this round, once leaders have started taking turns */
+const leadsLine=()=>{if(!party||!party.host||!S.lrot||!Object.keys(S.lrot).length)return'';const f=hostF(),x=['red','blue'].map(t=>leadNick(t)?`${leadName(t,f)} <b>${esc(leadNick(t))}</b>`:'').filter(Boolean);return x.length?`<p class="muted small" style="margin:8px 0 0">This round: ${x.join(' · ')}. Leaders take turns, so nobody leads two rounds in a row.</p>`:''};
+function vFlip(){const P=S.p3,w=P.flip,spin=flipSpin(),done=w&&!spin;
+ const card=t=>{const x=P[t],tg=other(t);return`<div class="fcard ${t}${done?(w===t?' win':' lose'):''}"><small>${esc(name(t))}'s pick for ${esc(name(tg))}</small><h3>${esc(x.topic.q)}</h3><p class="muted small" style="margin:0">${esc(name(tg))} argues <b>${esc(x.topic[x.side[tg]])}</b> · ${esc(name(t))} argues <b>${esc(x.topic[x.side[t]])}</b></p>${done&&w===t?'<span class="fwin">The coin picked this one</span>':''}</div>`};
+ return`<div class="wrap" style="padding-block:28px 48px">${roundProg()}<div style="margin-top:14px"><h2 style="font-size:clamp(24px,3.4vw,34px)">Tiebreaker coin flip</h2>${leadsLine()}<p class="muted" style="margin:8px 0 0">${done?`It landed on ${esc(name(w))}. You'll debate ${esc(name(w))}'s pick.`:'Both teams have picked. Flip the coin to see which topic you debate.'}</p></div>
+ <div class="flipgrid">${card('red')}<div class="coin${spin?' spin to-'+w:w?' at-'+w:''}" aria-hidden="true"><i class="cr">${esc(name('red').slice(0,1).toUpperCase())}</i><i class="cb">${esc(name('blue').slice(0,1).toUpperCase())}</i></div>${card('blue')}</div>
+ <div class="row" style="justify-content:center">${!w?'<button class="pri go" data-act="flip" type="button">Flip the coin</button>':done?'<button class="pri go" data-act="flipgo" type="button">Start debate</button>':'<span class="muted">Flipping…</span>'}</div></div>`}
 
 function micBlock(ai){return D?`<button class="mic ${listening?'on':''}" id="mic" data-act="mic" type="button"><span class="dot"></span><span id="micl">${micLabel()}</span></button>`:ai?`<p class="muted small" style="margin:0">The mic isn't available in this browser. Use Chrome, Edge or the Claude desktop app, or type notes below.</p>`:''}
 function clockBlock(ps,ph,nextLabel){return`<div class="muted small" style="font-weight:700">${ps[ph].name}</div><div class="clock" id="clock">0:00</div><div class="bar"><i id="barf"></i></div>
@@ -216,7 +229,7 @@ function half(t){const d=S.debate,p=curPh(),live=speaker()===t&&p.k!=='prep'&&p.
  </div></section>`}
 
 function vDebate(){const d=S.debate,ps=phases(d),p=ps[d.ph],ai=S.cfg.judge==='ai',sp=speaker();
- const sub=S.cfg.mode==='jeopardy'?`${esc(d.topic.cat)} · ${d.value} points`:`${S.round>=2?'Tiebreaker':`Topic ${S.round+1}`} · ${esc(d.topic.cat||'Custom')}${d.picked?` · picked by ${esc(name(d.picked))}`:''}`;
+ const sub=`${S.round>=2?'Tiebreaker':`Topic ${S.round+1}`} · ${esc(d.topic.cat||'Custom')}${d.picked?` · picked by ${esc(name(d.picked))}`:''}`;
  const whoTxt=p.k==='prep'?'Get ready':p.k==='research'?'Both teams research':esc(name(sp));
  const nx=d.ph===ps.length-1?'End debate and judge':'Next: '+ps[d.ph+1].name+(ps[d.ph+1].who&&ps[d.ph+1].who!=='floor'?', '+esc(name(ps[d.ph+1].who)):'');
  return`<div class="qbar"><small>${sub}</small><h2>${esc(d.topic.q)}</h2></div>
@@ -249,7 +262,7 @@ function vVerdict(){const d=S.debate,v=S.verdict,ai=S.cfg.judge==='ai',cap=capNo
  ${v.err?`<p style="color:var(--redt);margin:0">${esc(v.err)}</p>`:''}${v.sum?`<div class="card">${esc(v.sum)}</div>`:''}<p class="muted small" style="margin:0">${d.tx.filter(l=>!l.ev).length} transcript lines heard.</p></div>`:''}
  <div class="vgrid">${col('red')}${col('blue')}</div>
  ${sumHtml(v.sx)}${!ai&&SAMPLE&&!v.sx?`<div style="display:grid;gap:8px;margin-bottom:18px"><button data-act="summ" type="button" ${v.sbusy?'disabled':''} style="justify-self:start">${v.sbusy?'Writing the summary…':'Summarize each side'}</button>${v.serr?`<p style="color:var(--redt);margin:0">${esc(v.serr)}</p>`:''}</div>`:''}
- <p class="muted">${S.cfg.mode==='jeopardy'?`The higher score wins the tile's ${d.value} points. A tie splits them.`:`Both teams add their score to the game total${d.bonus.red||d.bonus.blue?', bonuses included':''}.${S.round===1?' If a team leads after this debate, they win the game.':''}`}</p>
+ <p class="muted">${`Both teams add their score to the game total${d.bonus.red||d.bonus.blue?', bonuses included':''}.${S.round===1?' If a team leads after this debate, they win the game.':''}`}</p>
  <div class="row"><button class="pri go" data-act="lock" type="button">Lock in scores</button><button data-act="back" type="button">Back to the debate</button></div></div>`}
 
 function sumHtml(sx){if(!sx)return'';const c=t=>{const o=sx[t]||{};return`<div class="${t}"><h3>${esc(name(t))}: key points</h3><ul>${(o.points||[]).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Nothing clear was said.</li>'}</ul>${o.arc?`<p>${esc(o.arc)}</p>`:''}</div>`};return`<h3 style="font-size:20px;margin:4px 0 12px">Debate summary</h3><div class="sumx">${c('red')}${c('blue')}</div>`}
@@ -393,9 +406,8 @@ function vCfinal(){const P=S.pros,Df=other(P),w=S.cwin;return`<div class="wrap" 
  <div class="row"><button class="pri go" data-act="cagain" type="button">Play again</button><button data-act="goto" data-v="csetup" type="button">Change settings</button><button data-act="goto" data-v="home" type="button">Home</button></div></div>`}
 
 function startDebate(){const c=S.cfg;S.undo=null;
- S.score={red:0,blue:0};S.log=[];S.round=0;S.turn='red';S.used=[];S.p3=null;
- if(c.mode==='jeopardy'){S.board=selCats().slice(0,6).map(cat=>({cat,tiles:shuffle(topicsOf(cat)).slice(0,c.rows).map((tp,i)=>({v:(i+1)*100,t:{...tp,cat},done:0}))}));S.screen='board'}
- else toPick();
+ S.score={red:0,blue:0};S.log=[];S.round=0;S.turn='red';S.used=[];S.p3=null;S.lrot=null;S.lhist=null;
+ toPick();
  render()}
 
 /* ---------- pre-game lobby ---------- */
@@ -438,7 +450,7 @@ function setPhase(i){const d=S.debate,p=phases(d)[i];if(p.k==='open'&&!d.voted){
 function setCPhase(i){const tr=S.trial,p=cphases(tr)[i];if(p.k==='bp'&&!tr.voted){tr.voted=1;startVote([tr.pros,other(tr.pros)],'case')}tr.ph=i;tr.left=p.secs;tr.run=false;tr.warned=false;tr.tx.push({ev:1,x:p.name+(p.who?', '+(p.who==='pros'?'Prosecution':'Defense'):'')+' begins'});if(p.who)cue('turn');render()}
 /* ---------- undo the last locked score or ruling ---------- */
 function keepUndo(){const {undo,...rest}=S;S.undo=JSON.stringify(rest)}
-const UNDO_ON=['board','pick','final','creveal','cfinal'];
+const UNDO_ON=['pick','final','creveal','cfinal'];
 function undoBar(){if(!S.undo||!UNDO_ON.includes(S.screen))return'';
  let txt;if(S.screen==='creveal'||S.screen==='cfinal'){const l=S.clog[S.clog.length-1];txt=l?`Ruling locked in: <b>${l.g?'Guilty':'Not guilty'}</b>, ${l.w===S.pros?'Prosecution':'Defense'} +1.`:'Ruling locked in.'}
  else{const l=S.log[S.log.length-1];txt=l?`Points locked in: <b style="color:var(--redt)">${esc(name('red'))} ${fmt(l.r)}</b>, <b style="color:var(--bluet)">${esc(name('blue'))} ${fmt(l.b)}</b>.`:'Points locked in.'}
@@ -452,11 +464,9 @@ function flash(t,txt){const f=$('#flash');f.innerHTML=`<div style="background:${
 function lock(){const d=S.debate,v=S.verdict,cap=capNow();keepUndo();
  let [r,b]=fitCap(v.red+d.bonus.red,v.blue+d.bonus.blue,cap);
  const w=r===b?'tie':r>b?'red':'blue';let g;
- if(S.cfg.mode==='jeopardy'){g=w==='tie'?d.value/2:d.value;if(w==='tie'){S.score.red+=g;S.score.blue+=g;glowQ.add('score-red');glowQ.add('score-blue')}else{S.score[w]+=g;glowQ.add('score-'+w)}const tl=S.board[d.tile[0]].tiles[d.tile[1]];tl.done=1;tl.win=w;S.turn=w==='tie'?other(S.turn):w}
- else{S.score.red+=r;S.score.blue+=b;if(r>0)glowQ.add('score-red');if(b>0)glowQ.add('score-blue');g=w==='blue'?b:r}
+ {S.score.red+=r;S.score.blue+=b;if(r>0)glowQ.add('score-red');if(b>0)glowQ.add('score-blue');g=w==='blue'?b:r}
  S.log.push({q:d.topic.q,r,b,w,g,sx:v.sx||null});S.round++;S.debate=null;
- if(S.cfg.mode==='jeopardy')S.screen=S.board.every(c=>c.tiles.every(t=>t.done))?'final':'board';
- else if(S.round<TOTAL&&!(S.round>=2&&S.score.red!==S.score.blue))toPick();
+ if(S.round<TOTAL&&!(S.round>=2&&S.score.red!==S.score.blue)){rotateLeads();toPick()}
  else S.screen='final';
  if(S.screen==='final')beep(2);render()}
 function rule(g){const tr=S.trial;if(tr.ruling)return;keepUndo();tr.ruling=g;const win=g==='g'?tr.pros:other(tr.pros);S.score[win]+=1;glowQ.add('score-'+win);
@@ -561,16 +571,16 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='catq'){S.q=t.value;const q=S.q.trim().toLowerCase();$('#clist').innerHTML=catRows(catMatch(q),S.cfg.cats||CATS)}});
 document.addEventListener('submit',e=>{if(e.target.id!=='cform')return;e.preventDefault();
  S.pick.sel={q:$('#cq').value.trim(),a:$('#ca').value.trim(),b:$('#cb').value.trim(),cat:'Custom'};S.pick.custom=1;render()});
-function updCats(){const chosen=S.cfg.cats||CATS,n=chosen.length,j=S.cfg.mode==='jeopardy';
+function updCats(){const chosen=S.cfg.cats||CATS,n=chosen.length;
  document.querySelectorAll('.crow').forEach(r=>r.setAttribute('aria-pressed',chosen.includes(r.dataset.v)));
- $('#catn').textContent=`${n} selected${j&&n>6?', remove '+(n-6):''}`;$('#catgo').disabled=n===0||(j&&n>6)}
+ $('#catn').textContent=`${n} selected`;$('#catgo').disabled=n===0}
 document.addEventListener('click',e=>{
  if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=S.debate,tr=S.trial,t=b.dataset.t,v=b.dataset.v;
  switch(a){
  case'land':{const l=$('#land');l.classList.add(v==='l'?'go-l':'go-r');setTimeout(()=>go(v==='l'?'modes':'ctype'),reduce?0:430);break}
  case'goto':if(v==='home'&&listening&&D)D.stop().catch(()=>{});go(v);break;
- case'pickmode':S.cfg.mode=v;S.q='';S.cfg.cats=(S.cfg.cats||CATS).filter(c=>!SUBS[c]);S.cfg.subs={};if(v==='jeopardy'&&(S.cfg.cats||CATS).length>6)S.cfg.cats=CATS.slice(0,6);if(!S.cfg.cats)S.cfg.cats=[...CATS];go('cats');break;
+ case'pickmode':S.cfg.mode=v;S.q='';S.cfg.cats=(S.cfg.cats||CATS).filter(c=>!SUBS[c]);S.cfg.subs={};if(!S.cfg.cats)S.cfg.cats=[...CATS];go('cats');break;
  case'cat':{const c=S.cfg.cats||[...CATS];S.cfg.cats=c.includes(v)?c.filter(x=>x!==v):[...c,v].sort((x,y)=>x.localeCompare(y));updCats();break}
  case'opensub':{S.subcat=v;const on=(S.cfg.cats||[]).includes(v),sl=subSel(v);S.subdraft=on?(sl.length?[...sl]:['*']):[];go('subs');break}
  case'suball':S.subdraft=(S.subdraft||[]).includes('*')?[]:['*'];render();break;
@@ -589,13 +599,13 @@ document.addEventListener('click',e=>{
  case'ljoin':joinSpot(v,b.dataset.l==='1');break;
  case'lpick':S.lpick=S.lpick===v?null:v;S.lpickAt=Date.now();render();break;
  case'lqr':lobbyQR();break;
- case'tile':{const tl=S.board[b.dataset.c].tiles[b.dataset.r];newDebate(tl.t,{value:tl.v,tile:[+b.dataset.c,+b.dataset.r],first:S.turn});break}
- case'endgame':go('final');break;
  case'pcat':S.pick.cat=v;S.pick.sel=null;S.pick.list=pickList();render();break;
  case'shuf':S.pick.sel=null;S.pick.list=pickList();render();break;
  case'psel':S.pick.sel=S.pick.list[b.dataset.i];S.pick.custom=0;render();break;
  case'startsingle':newDebate(S.pick.sel);break;
- case'assign':{const pk=picker(),tg=other(pk);newDebate(S.pick.sel,{side:{[tg]:v,[pk]:v==='a'?'b':'a'},picked:pk,first:tg});break}
+ case'assign':{const pk=picker(),tg=other(pk),o={side:{[tg]:v,[pk]:v==='a'?'b':'a'},picked:pk,first:tg};if(S.round>=2){S.p3={...(S.p3||{}),[pk]:{topic:{...S.pick.sel},...o}};if(!p3Ready())toPick();render();break}newDebate(S.pick.sel,o);break}
+ case'flip':if(!p3Ready()||S.p3.flip)break;S.p3.flip=Math.random()<.5?'red':'blue';S.p3.at=Date.now();render();setTimeout(()=>{if(S.screen==='pick')render()},FLIP_MS+50);break;
+ case'flipgo':{if(!p3Ready()||!S.p3.flip||flipSpin())break;const x=S.p3[S.p3.flip];newDebate(x.topic,{side:x.side,picked:x.picked,first:x.first});break}
  case'swap':d.side={red:d.side.blue,blue:d.side.red};render();break;
  case'swapfirst':d.first=other(d.first);d.floor=d.first;render();break;
  case'next':doNext();break;
@@ -638,7 +648,7 @@ document.addEventListener('click',e=>{
  case'cback':tr.jv=null;go('trial');break;
  case'reveal':tr.revealed=true;S.undo=null;beep(1);render();break;
  case'svote':case'snot':{const sv=S.sv;if(!sv||sv.res||!party||!party.host||!sv.teams.includes(party.role))break;if(a==='snot'){sv.hnot=true;sv.hv=null}else if(!sv.hnot)sv.hv=v;render();break}
- case'nextcase':newTrial();break;
+ case'nextcase':if(cTrials()>2)rotateLeads();newTrial();break;
  case'cfinal':go('cfinal');break;
  case'cmatch':S.cc.match=v;render();break;
  case'cbo':S.cc.match='bo';S.cc.bo=+v;render();break;
