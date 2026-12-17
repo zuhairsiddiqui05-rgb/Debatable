@@ -14,6 +14,8 @@ function rolesFor(f){const N=f?f.n:['Red team','Blue team'],P=courtPros(f);
  if(P){const jury=f.t?!!f.t.jury:!!f.cj,dc=f.dc||(jury?'both':'judge');return[[P,'Prosecution','rp'],[other(P),'Defense','rd'],...(dc!=='jury'?[['judge','Judge','rj']]:[]),...(jury?[['jury','Jury','rjy']]:[]),['aud','Audience','raud']]}
  return[['red',esc(N[0]),'rr'],['blue',esc(N[1]),'rb'],...(f&&f.k==='trivia'&&f.tm==='mc'?[]:[['judge','Judge','']]),['aud','Audience','']]}
 const hostRole=()=>party&&party.host?party.role:(S&&S.hrole)||null;
+// In a party, teams play from their own phones. The host screen only acts for a team if the host joined that team (Zuhair, Dec 17).
+const hostPlays=t=>!(party&&party.host)||hostRole()===t;
 /* team leaders: one per team (Red Chief, Blue Captain, Lead Prosecutor, Lead Defense, Lead Juror); everyone else is an agent */
 const hasLead=r=>r==='red'||r==='blue'||r==='jury';
 const leadName=(r,f)=>{const P=courtPros(f);if(P&&(r==='red'||r==='blue'))return r===P?'Lead Prosecutor':'Lead Defense';return r==='jury'?'Lead Juror':r==='red'?'Red Chief':r==='blue'?'Blue Captain':''};

@@ -230,7 +230,7 @@ function half(t){const d=S.debate,p=curPh(),live=speaker()===t&&p.k!=='prep'&&p.
  ${live?`<span class="badge">${isOpen?(d.floor===t&&d.floorBy?esc(d.floorBy)+' has the floor':'Has the floor'):'Speaking'}</span>`:''}
  <div class="foot">
   <div class="row" style="justify-content:space-between"><span class="lab">Interruptions left</span><span class="dots">${Array.from({length:+S.cfg.ints},(_,i)=>`<i class="${i<d.ints[t]?'on':''}"></i>`).join('')}</span></div>
-  ${isOpen?`<button class="int" data-act="int" data-t="${t}" type="button" ${d.ints[t]&&d.floor!==t?'':'disabled'} ${d.floor===t?'title="You already have the floor"':''}>Interrupt</button>${d.floor!==t?`<button data-act="floor" data-t="${t}" type="button">Give ${esc(name(t))} the floor</button>`:''}`:''}
+  ${isOpen&&hostPlays(t)?`<button class="int" data-act="int" data-t="${t}" type="button" ${d.ints[t]&&d.floor!==t?'':'disabled'} ${d.floor===t?'title="You already have the floor"':''}>Interrupt</button>`:''}${isOpen&&d.floor!==t?`<button data-act="floor" data-t="${t}" type="button">Give ${esc(name(t))} the floor</button>`:''}
   ${S.cfg.judge==='human'&&p.k!=='prep'?`<div class="bon">Judge bonus <span class="row" style="gap:6px;background:none;padding:0"><button data-act="bonus" data-t="${t}" data-v="-1" type="button" aria-label="Remove bonus point">−</button><span data-g="bonus-${t}">${d.bonus[t]}</span><button data-act="bonus" data-t="${t}" data-v="1" type="button" aria-label="Add bonus point">+1</button></span></div>`:''}
  </div></section>`}
 
@@ -321,7 +321,7 @@ function chalf(t){const tr=S.trial,p=curPh(),role=t===tr.pros?'pros':'def',live=
  ${live?`<span class="badge">Speaking</span>`:''}
  <div class="foot">
   <div class="row" style="justify-content:space-between"><span class="lab">Objections left</span><span class="dots">${Array.from({length:+S.cc.objs},(_,i)=>`<i class="${i<tr.objs[t]?'on':''}"></i>`).join('')}</span></div>
-  ${oppLive?`<button class="obj" data-act="object" data-t="${t}" type="button" ${tr.objs[t]&&!tr.obj?'':'disabled'}>Objection!</button>`:''}
+  ${oppLive&&hostPlays(t)?`<button class="obj" data-act="object" data-t="${t}" type="button" ${tr.objs[t]&&!tr.obj?'':'disabled'}>Objection!</button>`:''}
  </div></section>`}
 
 const REASONS=[['Misleading','They are twisting or skewing what the evidence says'],['Not in evidence','That fact is not in the case file'],['Speculation','That is a guess, not something shown'],['Hearsay','They are repeating gossip, not a witness statement'],['Badgering','They are attacking the other team, not the case'],['Off topic','That has nothing to do with this case']];
@@ -622,7 +622,7 @@ document.addEventListener('click',e=>{
  case'toggle':doToggle();break;
  case'plus':doPlus();break;
  case'restart':{const x=timer();x.left=curPh().secs;x.run=false;x.warned=false;x.tick=0;paint();pub();saveGame();break}
- case'int':doInt(t);break;
+ case'int':if(hostPlays(t))doInt(t);break;
  case'setspk':d.speakers[t]=v;render();break;
  case'setlaw':tr.lawyers[t]=v;render();break;
  case'floor':if(d.floor!==t){d.floor=t;cue('turn')}d.floorBy='';render();break;

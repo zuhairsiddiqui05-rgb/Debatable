@@ -69,18 +69,18 @@ function vTboard(){const g=S.tg,t=g.turn,left=g.board.reduce((n,c)=>n+c.tiles.fi
  <div class="tj-board" style="--n:${g.board.length}">${g.board.map(c=>`<div class="tj-cat">${esc(c.cat)}</div>`).join('')}
  ${Array.from({length:TJ_ROWS},(_,r)=>g.board.map((c,ci)=>{const tl=c.tiles[r];return tl.done?tjDoneTile(tl):`<button class="tj-tile" data-tact="topen" data-c="${ci}" data-r="${r}" type="button">${tl.v}</button>`}).join('')).join('')}</div>
  <p class="muted small" style="padding-bottom:40px">${g.m==='jbuzz'?'Anyone can buzz in. A right answer banks the points and picks next. A wrong answer loses them.':'The team that picks a tile answers it. If they miss, the next team can steal. Teams take turns picking.'} ${left} tile${left===1?'':'s'} left.</p></div>`}
-function vTq(){const g=S.tg,q=g.cur,j=party&&party.host?judgeId():null,phoneJudge=j&&j!=='host';
+function vTq(){const g=S.tg,q=g.cur,hj=hostPlays('judge');
  const can=t=>!q.res&&!q.buzz&&!q.tried.includes(t);
  let act='';
  if(q.res)act=`<div class="tj-ans"><small>Answer</small><b>${esc(q.q.a)}</b></div><p class="tj-res">${q.res==='none'?'No points on this one.':`${esc(tName(q.res))} banks <b>${q.v}</b>.`}</p><div class="row" style="justify-content:center"><button class="pri go" data-tact="tback" type="button">Back to the board</button></div>`;
  else if(q.buzz){const steal=q.tried.length>0;act=`<p class="tj-who" style="color:${TCOL[q.buzz][0]}">${esc(q.by?q.by+' ('+tName(q.buzz)+')':tName(q.buzz))} ${g.m==='jbuzz'?'buzzed in':steal?'can steal':'answers'}</p>
-  ${q.peek?`<div class="tj-ans"><small>Answer</small><b>${esc(q.q.a)}</b></div>`:`<button class="ghost small" data-tact="tpeek" type="button">Show the answer on this screen</button>`}
-  <div class="tj-mark"><button class="ok" data-tact="tmark" data-v="c" type="button">Correct</button><button class="no" data-tact="tmark" data-v="w" type="button">Wrong</button></div>
-  <p class="muted small" style="text-align:center;margin:0">${phoneJudge?'The judge marks this on their phone. You can mark it here too.':'The judge (or host) marks the answer.'}</p>`}
- else act=`<div class="tj-buzz" style="--n:${g.teams.length}">${g.teams.map(t=>`<button style="${tSty(t)}" data-tact="tbuzz" data-t="${t}" type="button" ${can(t)?'':'disabled'}><small>${q.tried.includes(t)?'Missed':'Buzz'}</small>${esc(tName(t))}</button>`).join('')}</div>
-  <p class="muted small" style="text-align:center;margin:0">${q.tried.length?'A team missed. The others can still buzz in and steal it.':'Buzz from your phone, or tap your team\'s buzzer here.'}</p>`;
+  ${hj?`${q.peek?`<div class="tj-ans"><small>Answer</small><b>${esc(q.q.a)}</b></div>`:`<button class="ghost small" data-tact="tpeek" type="button">Show the answer on this screen</button>`}
+  <div class="tj-mark"><button class="ok" data-tact="tmark" data-v="c" type="button">Correct</button><button class="no" data-tact="tmark" data-v="w" type="button">Wrong</button></div>`:`<p class="muted" style="text-align:center;margin:0">The judge marks it right or wrong on their phone.</p>`}`}
+ else{const mine=g.teams.filter(t=>hostPlays(t)),inP=party&&party.host;
+  act=`${mine.length?`<div class="tj-buzz" style="--n:${mine.length}">${mine.map(t=>`<button style="${tSty(t)}" data-tact="tbuzz" data-t="${t}" type="button" ${can(t)?'':'disabled'}><small>${q.tried.includes(t)?'Missed':'Buzz'}</small>${esc(tName(t))}</button>`).join('')}</div>`:''}
+  <p class="muted small" style="text-align:center;margin:${mine.length?'0':'18px 0 0'}">${q.tried.length?'A team missed. The others can still buzz in and steal it.':inP?'Buzz in from your phone.':'Tap your team\'s buzzer.'}</p>`}
  return`<div class="wrap tj-wrap">${tScores(q.buzz)}<div class="tj-q"><div class="tj-meta">${esc(q.q.cat)} · ${q.v}</div><h2>${esc(q.q.q)}</h2></div>${act}
- ${!q.res?`<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" data-tact="tnobody" type="button">Nobody knows it</button></div>`:''}</div>`}
+ ${!q.res&&hj?`<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" data-tact="tnobody" type="button">Nobody knows it</button></div>`:''}</div>`}
 
 /* ---------- Multiple Choice (take turns, the next team steals on a miss) ---------- */
 function mcNext(){const g=S.tg;g.i++;if(g.i>=g.list.length){g.mc=null;go('tfinal');return}
@@ -97,13 +97,14 @@ function mcToggle(){const m=S.tg&&S.tg.mc;if(!m||m.res)return;if(m.run){m.left=M
 const mcLeft=m=>m.run?Math.max(0,(m.endAt-Date.now())/1000):m.left;
 function vTmc(){const g=S.tg,m=g.mc,q=g.list[g.i],done=!!m.res,t=m.t;
  const opt=i=>{const cls=done?(i===q.a?'right':m.out.includes(i)?'wrong':'dim'):m.out.includes(i)?'wrong':'';
+  if(!done&&!hostPlays(t))return`<div class="mc-opt ${cls}"><i>${LETTERS[i]}</i><span>${esc(q.o[i])}</span></div>`;
   return`<button class="mc-opt ${cls}" data-tact="tlock" data-v="${i}" type="button" ${done||m.out.includes(i)?'disabled':''}><i>${LETTERS[i]}</i><span>${esc(q.o[i])}</span></button>`};
  return`<div class="wrap tj-wrap">${tScores(done?m.res:t)}<div class="mc-top"><span class="muted small" style="font-weight:800">Question ${g.i+1} of ${g.list.length} · ${esc(q.cat)}</span>${done?'':`<button class="ghost small" data-tact="ttoggle" type="button">${m.run?'Pause':'Resume'}</button>`}</div>
  <div class="tj-q mc"><h2>${esc(q.q)}</h2></div>
  ${done?`<p class="tj-res">${m.res==='none'?`Nobody got it. The answer was <b>${esc(q.o[q.a])}</b>.`:`${m.by?esc(m.by)+' · ':''}${esc(tName(m.res))} ${m.st==='steal'?'stole it':'got it'} for <b>+${m.st==='steal'?MC_STEAL:MC_PTS}</b>.`}</p>`
   :`<div class="mc-turn" style="${tSty(t)}"><span>${m.st==='steal'?'Steal':'Your turn'}: <b>${esc(tName(t))}</b> for ${m.st==='steal'?MC_STEAL:MC_PTS}</span><b class="mc-clock" data-tclock>${Math.ceil(mcLeft(m))}</b></div>`}
  <div class="mc-grid">${q.o.map((_,i)=>opt(i)).join('')}</div>
- ${done?`<div class="row" style="justify-content:center;margin-top:18px"><button class="pri go" data-tact="tnextq" type="button">${g.i+1>=g.list.length?'See the results':'Next question'}</button></div>`:`<p class="muted small" style="text-align:center">Anyone on ${esc(tName(t))} can lock in on their phone, or tap the answer here.</p>`}</div>`}
+ ${done?`<div class="row" style="justify-content:center;margin-top:18px"><button class="pri go" data-tact="tnextq" type="button">${g.i+1>=g.list.length?'See the results':'Next question'}</button></div>`:`<p class="muted small" style="text-align:center">${party&&party.host?(hostPlays(t)?`You're on ${esc(tName(t))}. Tap your answer, or lock in from a phone.`:`Anyone on ${esc(tName(t))} locks in from their phone.`):`${esc(tName(t))}, tap your answer.`}</p>`}</div>`}
 
 /* ---------- setup, lobby, final ---------- */
 function vTmodes(){return`<div class="wrap">${back('home','Home')}<div class="lead"><h2>Choose a trivia game</h2><p>2 or 3 teams, ${TCATS.length} categories, from anime to history.</p></div>
@@ -120,6 +121,8 @@ function vTsetup(){const c=TC(),j=isJ(c.mode),n=c.cats.length;return`<div class=
   <label>Seconds to answer<div class="seg">${[15,20,30].map(x=>`<button type="button" data-tact="tsecs" data-v="${x}" aria-pressed="${+c.secs===x}">${x}</button>`).join('')}</div></label></div>
   <p class="note">Teams take turns. A right answer is worth ${MC_PTS}. A miss or running out of time hands the question to the next team to steal for ${MC_STEAL}.</p></section>`}
  <section class="sec" style="padding-top:0;padding-bottom:48px"><button class="pri go" data-tact="tstart" type="button" ${tcatOk()?'':'disabled'}>Next: the lobby</button>${tcatOk()?'':`<p class="muted small">${j?(n<3?'Pick at least 3 categories.':'Pick 6 or fewer categories.'):'Pick at least one category.'}</p>`}</section></div>`}
+// Only the judge marks Jeopardy answers (Zuhair, Dec 17), so in a party a Jeopardy game can't start without one. The host can be the judge.
+const tNoJudge=()=>TC().mode!=='mc'&&!!(party&&party.host)&&!judgeId();
 function tJoin(v){if(v==='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');return}
  if(party&&party.host){if(party.role===v)return;party.role=v;party.lead=false;PR&&PR.presence({role:v,lead:false}).catch(()=>{});updPartyBtn();renderParty()}
  else{if(S.hrole===v)return;S.hrole=v;S.hlead=false}
@@ -135,7 +138,7 @@ function vTlobby(){const c=TC(),me=hostRole(),jt=judgeTakenBy(),judge=c.mode!=='
   ${judge?tile('judge','Marks answers right or wrong','','ljudge'):''}
   ${TT.slice(0,c.n).map(t=>tile(t,c.mode==='jbuzz'?'Anyone on the team can buzz in':'Anyone on the team can answer',`background:${TCOL[t][0]}`,'')).join('')}
  </div>
- <div class="row" style="margin:22px 0 48px"><button class="pri go" data-tact="tgo" type="button">Start the game</button><button data-act="goto" data-v="tsetup" type="button">Back to settings</button></div></div>`}
+ <div class="row" style="margin:22px 0 48px"><button class="pri go" data-tact="tgo" type="button" ${tNoJudge()?'disabled':''}>Start the game</button>${tNoJudge()?'<span class="muted small" style="align-self:center">Someone needs to take the Judge spot.</span>':''}<button data-act="goto" data-v="tsetup" type="button">Back to settings</button></div></div>`}
 function tRank(sc,ids){const top=Math.max(...ids.map(t=>sc[t]||0)),w=ids.filter(t=>(sc[t]||0)===top);return{top,w}}
 function vTfinal(){const g=S.tg,ids=tIds(),{w}=tRank(g.sc,ids),order=[...ids].sort((a,b)=>(g.sc[b]||0)-(g.sc[a]||0));return`<div class="wrap" style="padding-block:10px 48px">
  <div class="crown" style="color:${w.length===1?TCOL[w[0]][0]:'var(--ink)'}">${w.length===1?esc(tName(w[0]))+' wins':w.length===ids.length?'It\'s a tie':w.map(t=>esc(tName(t))).join(' and ')+' tie for first'}</div>
@@ -158,15 +161,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tact]');if
  case'tsecs':c.secs=+v;saveTC();render();break;
  case'tstart':if(!tcatOk())break;c.teams=c.teams.map((x,i)=>String(x).trim()||DEFTC.teams[i]);saveTC();go('tlobby');break;
  case'tjoin':tJoin(v);break;
- case'tgo':case'tagain':startTrivia();break;
+ case'tgo':case'tagain':if(tNoJudge()){toast('Someone needs to take the Judge spot first');break}startTrivia();break;
  case'topen':tjOpen(+b.dataset.c,+b.dataset.r);break;
- case'tbuzz':tjBuzz(b.dataset.t);break;
- case'tpeek':if(S.tg.cur){S.tg.cur.peek=true;render()}break;
- case'tmark':tjMark(v==='c');break;
- case'tnobody':tjNobody();break;
+ case'tbuzz':if(hostPlays(b.dataset.t))tjBuzz(b.dataset.t);break;
+ case'tpeek':if(S.tg.cur&&hostPlays('judge')){S.tg.cur.peek=true;render()}break;
+ case'tmark':if(hostPlays('judge'))tjMark(v==='c');break;
+ case'tnobody':if(hostPlays('judge'))tjNobody();break;
  case'tback':tjDone();break;
  case'tend':go('tfinal');break;
- case'tlock':if(S.tg&&S.tg.mc)mcLock(S.tg.mc.t,+v);break;
+ case'tlock':if(S.tg&&S.tg.mc&&hostPlays(S.tg.mc.t))mcLock(S.tg.mc.t,+v);break;
  case'ttoggle':mcToggle();break;
  case'tnextq':mcNext();break;
  }});
@@ -189,7 +192,7 @@ function trivPhone(){if(!party||!party.host||kindOf(S.screen)!=='trivia'||!S.tg)
   const r=p.presence.role,n=pstr(p.presence.nick,20)||'Someone';
   if(k==='tbz'&&S.screen==='tq'&&g.cur&&e.q===g.cur.id&&g.teams.includes(r))tjBuzz(r,n);
   else if(k==='tlk'&&S.screen==='tmc'&&g.mc&&e.q===g.mc.id&&r===g.mc.t)mcLock(r,+e.v,n);
-  else if(k==='tjm'&&S.screen==='tq'&&g.cur&&e.q===g.cur.id&&r==='judge'&&judgeId()===p.peer)tjMark(e.v==='c')})})}
+  else if(k==='tjm'&&S.screen==='tq'&&g.cur&&e.q===g.cur.id&&r==='judge'&&judgeId()===p.peer){if(e.v==='n'){if(!g.cur.res)tjNobody()}else tjMark(e.v==='c')}})})}
 
 /* ---------- what phones show (the whole phone screen while the host is in Trivia) ---------- */
 function trivFollowAll(f,me,head){if(!f||f.k!=='trivia')return null;const x=f.tv,ids=f.tt||TT.slice(0,2),nm=t=>esc(tName(t,f)),col=t=>(TCOL[t]||TCOL.ta)[0];
@@ -206,7 +209,7 @@ function trivFollowAll(f,me,head){if(!f||f.k!=='trivia')return null;const x=f.tv
  else if(f.s==='tboard'&&x)body=`<h2 class="ftitle" style="color:${col(x.t)}">${nm(x.t)} ${x.t===myTeam?'(your team) ':''}is picking a tile</h2><div class="tj-board sm" style="--n:${x.c.length}">${x.c.map(c=>`<div class="tj-cat">${esc(c[0])}</div>`).join('')}${Array.from({length:TJ_ROWS},(_,r)=>x.c.map(c=>{const t=c[1][r];return!t?'<div></div>':t[1]?`<div class="tj-done${t[1]==='none'?' none':''}" style="${TCOL[t[1]]?tSty(t[1]):''}"></div>`:`<div class="tj-tile">${+t[0]}</div>`}).join('')).join('')}</div>`;
  else if(f.s==='tq'&&x){const tr=x.tr||[],jb=f.tm==='jbuzz';let act='';
   if(x.r)act=`<div class="tj-ans"><small>Answer</small><b>${esc(x.a||'')}</b></div><p class="tj-res">${x.r==='none'?'No points on this one.':nm(x.r)+' banks '+(+x.v)+'.'}</p>`;
-  else if(me.role==='judge'&&f.jd===myPeer())act=x.b?`<p class="tj-who" style="color:${col(x.b)}">${x.by?esc(x.by)+' ('+nm(x.b)+')':nm(x.b)} is answering</p><div class="tj-ans"><small>Answer</small><b>${esc(x.a||'')}</b></div><div class="tj-mark"><button class="ok" data-tpact="tjm" data-v="c" type="button">Correct</button><button class="no" data-tpact="tjm" data-v="w" type="button">Wrong</button></div>`:`<div class="tj-ans"><small>Answer (only you see this)</small><b>${esc(x.a||'')}</b></div><p class="muted" style="text-align:center">Waiting for a team to ${jb?'buzz in':'answer'}…</p>`;
+  else if(me.role==='judge'&&f.jd===myPeer())act=x.b?`<p class="tj-who" style="color:${col(x.b)}">${x.by?esc(x.by)+' ('+nm(x.b)+')':nm(x.b)} is answering</p><div class="tj-ans"><small>Answer</small><b>${esc(x.a||'')}</b></div><div class="tj-mark"><button class="ok" data-tpact="tjm" data-v="c" type="button">Correct</button><button class="no" data-tpact="tjm" data-v="w" type="button">Wrong</button></div>`:`<div class="tj-ans"><small>Answer (only you see this)</small><b>${esc(x.a||'')}</b></div><p class="muted" style="text-align:center">Waiting for a team to ${jb?'buzz in':'answer'}…</p><div class="row" style="justify-content:center"><button class="tnob" data-tpact="tjm" data-v="n" type="button">Nobody knows it</button></div>`;
   else if(x.b)act=`<p class="tj-who" style="color:${col(x.b)}">${x.by?esc(x.by)+' · ':''}${nm(x.b)}${x.b===myTeam?' (your team)':''} ${jb?'buzzed in':tr.length?'can steal':'answers'}</p>`;
   else if(jb&&myTeam)act=tr.includes(myTeam)?`<p class="fnote">Your team missed this one.</p>`:`<button type="button" class="fbig tbz" style="--tc:${col(myTeam)}" data-tpact="tbz">Buzz in!</button>`;
   else act=`<p class="muted" style="text-align:center">Waiting for a team to buzz in…</p>`;
@@ -226,4 +229,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tpact]');i
  const x=FS.tv;if(!x)return;const ev={id:Math.random().toString(36).slice(2,9),at:Date.now(),q:x.id};
  if(a==='tbz'){party.tbz=ev;PR&&PR.presence({tbz:ev}).catch(()=>{});try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}toast('You buzzed in')}
  else if(a==='tlk'){ev.v=+b.dataset.v;party.tlk={q:x.id,t:x.t,v:ev.v};PR&&PR.presence({tlk:ev}).catch(()=>{});toast('Locked in '+LETTERS[ev.v]);render()}
- else if(a==='tjm'){ev.v=b.dataset.v;PR&&PR.presence({tjm:ev}).catch(()=>{});toast(ev.v==='c'?'Marked correct':'Marked wrong')}});
+ else if(a==='tjm'){ev.v=b.dataset.v;PR&&PR.presence({tjm:ev}).catch(()=>{});toast(ev.v==='c'?'Marked correct':ev.v==='n'?'Nobody got it':'Marked wrong')}});
