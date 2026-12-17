@@ -17,6 +17,10 @@ const saveTC=()=>{try{localStorage.setItem('dt-tcfg',JSON.stringify(TC()))}catch
 const isJ=m=>m==='jeo'||m==='jbuzz'||m==='jturn';
 /* the mode the game actually plays: Jeopardy with buzzing on is 'jbuzz', with it off 'jturn' */
 const tMode=()=>{const c=TC();return c.mode==='jeo'?(c.buzz?'jbuzz':'jturn'):c.mode};
+/* a question's id for 'already asked' checks: flag questions all share the same wording */
+const qk=q=>q.f?q.q+' #'+q.f:q.q;
+/* the flag picture for a 'Which country's flag is this?' question (FLAGS is in src/flags.js) */
+const tFlag=(f,sm)=>f&&FLAGS[f]?`<img class="tflag${sm?' sm':''}" alt="A country's flag" src="data:image/svg+xml;base64,${FLAGS[f]}">`:'';
 const tused=()=>S.tused||(S.tused=[]);
 const LETTERS=['A','B','C','D'];
 const tIds=()=>S.tg&&S.tg.teams||TT.slice(0,TC().n);
@@ -27,26 +31,26 @@ const tSty=t=>`--tc:${(TCOL[t]||TCOL.ta)[0]};--tl:${(TCOL[t]||TCOL.ta)[1]}`;
 const tNext=(t,ids)=>ids[(ids.indexOf(t)+1)%ids.length];
 
 /* pick an unused question from a category at a level (falls back to nearby levels, then reuses) */
-function tPick(cat,d,taken){const L=TRIVIA[cat],u=tused(),fresh=q=>!u.includes(q.q)&&!taken.includes(q.q);
+function tPick(cat,d,taken){const L=TRIVIA[cat],u=tused(),fresh=q=>!u.includes(qk(q))&&!taken.includes(qk(q));
  for(const dd of [d,d+1,d-1,d+2,d-2]){const p=L.filter(q=>q.d===dd&&fresh(q));if(p.length)return p[Math.floor(Math.random()*p.length)]}
- const p=L.filter(q=>!taken.includes(q.q));return p.find(q=>q.d===d)||p[0]}
+ const p=L.filter(q=>!taken.includes(qk(q)));return p.find(q=>q.d===d)||p[0]}
 
 function startTrivia(){const c=TC(),m=tMode(),teams=TT.slice(0,c.n),cats=(S.td&&S.td.cats)||[];S.undo=null;S.fj=null;
  const base={m,teams,sc:Object.fromEntries(teams.map(t=>[t,0])),log:[]};
  if(isJ(m)){const taken=[];
-  S.tg={...base,turn:teams[0],board:cats.map(cat=>({cat,tiles:Array.from({length:TJ_ROWS},(_,i)=>{const q=tPick(cat,i+1,taken);taken.push(q.q);return{v:(i+1)*100,q:{...q,cat},done:0}})})),cur:null};
+  S.tg={...base,turn:teams[0],board:cats.map(cat=>({cat,tiles:Array.from({length:TJ_ROWS},(_,i)=>{const q=tPick(cat,i+1,taken);taken.push(qk(q));return{v:(i+1)*100,q:{...q,cat},done:0}})})),cur:null};
   S.screen='tboard';render();return}
  const all=shuffle(cats.flatMap(cat=>TRIVIA[cat].map(q=>({...q,cat})))),u=tused(),lv=c.lv&&c.lv.length?c.lv:[1,2,3,4,5];
  const pool=all.filter(q=>lv.includes(q.d)),n=+c.nq||10;   // 10, 20 or 30 questions, with a wager round after every 10
- const list=[...pool.filter(q=>!u.includes(q.q)),...pool.filter(q=>u.includes(q.q)),...all.filter(q=>!lv.includes(q.d))].slice(0,n);
+ const list=[...pool.filter(q=>!u.includes(qk(q))),...pool.filter(q=>u.includes(qk(q))),...all.filter(q=>!lv.includes(q.d))].slice(0,n);
  S.tg={...base,cats,list:list.map(mcQ),i:-1,mc:null,wg:null,wn:0};mcNext()}
-const mcQ=q=>{const o=shuffle([q.a,...q.w]);return{q:q.q,cat:q.cat,o,a:o.indexOf(q.a)}};
+const mcQ=q=>{const o=shuffle([q.a,...q.w]);return{q:q.q,f:q.f,cat:q.cat,o,a:o.indexOf(q.a)}};
 function tAdd(t,p){S.tg.sc[t]+=p;if(p>0)glowQ.add('ts-'+t)}
 
 /* ---------- Jeopardy ---------- */
 function tjOpen(ci,ri){const g=S.tg,tl=g.board[ci]&&g.board[ci].tiles[ri];if(!tl||tl.done||g.cur)return;
  g.cur={c:ci,r:ri,v:tl.v,q:tl.q,id:Date.now().toString(36),pk:g.turn,buzz:g.m==='jturn'?g.turn:null,by:'',tried:[],res:null,peek:false};
- tused().push(tl.q.q);cue('turn');go('tq')}
+ tused().push(qk(tl.q));cue('turn');go('tq')}
 // a buzz only ever counts for the buzzer's own team: never the judge, the audience or another team (Zuhair, Dec 17)
 function tjBuzz(t,by){const g=S.tg,q=g&&g.cur;if(!q||q.res||q.buzz||g.m!=='jbuzz'||!g.teams.includes(t)||q.tried.includes(t))return;
  q.buzz=t;q.by=by||'';cue('int');flash(TCOL[t][0],(by?by+' buzzed in!':tName(t)+' buzzed in!'));render()}
@@ -82,12 +86,12 @@ function vTq(){const g=S.tg,q=g.cur,hj=hostPlays('judge');
  else{const mine=g.teams.filter(t=>hostPlays(t)),inP=party&&party.host;
   act=`${mine.length?`<div class="tj-buzz" style="--n:${mine.length}">${mine.map(t=>`<button style="${tSty(t)}" data-tact="tbuzz" data-t="${t}" type="button" ${can(t)?'':'disabled'}><small>${q.tried.includes(t)?'Missed':'Buzz'}</small>${esc(tName(t))}</button>`).join('')}</div>`:''}
   <p class="muted small" style="text-align:center;margin:${mine.length?'0':'18px 0 0'}">${q.tried.length?'A team missed. The others can still buzz in and steal it.':inP?'Buzz in from your phone.':'Tap your team\'s buzzer.'}</p>`}
- return`<div class="wrap tj-wrap">${tScores(q.buzz)}<div class="tj-q"><div class="tj-meta">${esc(q.q.cat)} · ${q.v}</div><h2>${esc(q.q.q)}</h2></div>${act}
+ return`<div class="wrap tj-wrap">${tScores(q.buzz)}<div class="tj-q"><div class="tj-meta">${esc(q.q.cat)} · ${q.v}</div><h2>${esc(q.q.q)}</h2>${tFlag(q.q.f)}</div>${act}
  ${!q.res&&hj?`<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" data-tact="tnobody" type="button">Nobody knows it</button></div>`:''}</div>`}
 
 /* ---------- Multiple Choice (take turns, the next team steals on a miss) ---------- */
 function mcNext(){const g=S.tg,done=g.i+1;if(done>0&&done%WAGER_EVERY===0&&(g.wn||0)<done/WAGER_EVERY){wgStart();return}g.i++;if(g.i>=g.list.length){g.mc=null;go('tfinal');return}
- const q=g.list[g.i],s=+TC().secs||20,n=g.teams.length,k=g.i%n,t=g.teams[k];tused().push(q.q);
+ const q=g.list[g.i],s=+TC().secs||20,n=g.teams.length,k=g.i%n,t=g.teams[k];tused().push(qk(q));
  g.mc={id:g.i+'-'+Date.now().toString(36),t,queue:Array.from({length:n-1},(_,j)=>g.teams[(k+j+1)%n]),st:'main',out:[],pick:null,res:null,by:'',left:s,run:true,endAt:Date.now()+s*1000,warned:false};cue('turn');go('tmc')}
 function mcLock(t,v,by){const g=S.tg,m=g&&g.mc;if(!m||m.res||t!==m.t||m.out.includes(v)||!(v>=0&&v<=3))return;const q=g.list[g.i];
  if(v===q.a){const p=m.st==='main'?MC_PTS:MC_STEAL;tAdd(t,p);m.res=t;m.pick=v;m.by=by||'';m.run=false;flash('var(--green)',`${by?by+' · ':''}${tName(t)} +${p}`);beep(1);g.log.push({q:q.q,a:q.o[q.a],w:t,p})}
@@ -103,7 +107,7 @@ function vTmc(){const g=S.tg,m=g.mc,q=g.list[g.i],done=!!m.res,t=m.t;
   if(!done&&!hostPlays(t))return`<div class="mc-opt ${cls}"><i>${LETTERS[i]}</i><span>${esc(q.o[i])}</span></div>`;
   return`<button class="mc-opt ${cls}" data-tact="tlock" data-v="${i}" type="button" ${done||m.out.includes(i)?'disabled':''}><i>${LETTERS[i]}</i><span>${esc(q.o[i])}</span></button>`};
  return`<div class="wrap tj-wrap">${tScores(done?m.res:t)}<div class="mc-top"><span class="muted small" style="font-weight:800">Question ${g.i+1} of ${g.list.length} · ${esc(q.cat)}</span>${done?'':`<button class="ghost small" data-tact="ttoggle" type="button">${m.run?'Pause':'Resume'}</button>`}</div>
- <div class="tj-q mc"><h2>${esc(q.q)}</h2></div>
+ <div class="tj-q mc"><h2>${esc(q.q)}</h2>${tFlag(q.f)}</div>
  ${done?`<p class="tj-res">${m.res==='none'?`Nobody got it. The answer was <b>${esc(q.o[q.a])}</b>.`:`${m.by?esc(m.by)+' · ':''}${esc(tName(m.res))} ${m.st==='steal'?'stole it':'got it'} for <b>+${m.st==='steal'?MC_STEAL:MC_PTS}</b>.`}</p>`
   :`<div class="mc-turn" style="${tSty(t)}"><span>${m.st==='steal'?'Steal':'Your turn'}: <b>${esc(tName(t))}</b> for ${m.st==='steal'?MC_STEAL:MC_PTS}</span><b class="mc-clock" data-tclock>${Math.ceil(mcLeft(m))}</b></div>`}
  <div class="mc-grid">${q.o.map((_,i)=>opt(i)).join('')}</div>
@@ -193,8 +197,8 @@ function vTdraft(){const d=S.td,ids=tdIds(),c=TC(),mc=tMode()==='mc',spin=spinni
 
 /* ---------- Multiple Choice wager round: after every 10 questions, every team bets on one 400 or 500 question ---------- */
 const wgMax=t=>Math.max(0,(S.tg&&S.tg.sc[t])||0);
-function wgStart(){const g=S.tg,cats=g.cats&&g.cats.length?g.cats:TCATS,all=cats.flatMap(cat=>TRIVIA[cat].filter(q=>q.d>=4).map(q=>({...q,cat}))),seen=new Set([...tused(),...g.list.map(x=>x.q)]);
- let p=all.filter(q=>!seen.has(q.q));if(!p.length)p=all;const q=p[Math.floor(Math.random()*p.length)];tused().push(q.q);
+function wgStart(){const g=S.tg,cats=g.cats&&g.cats.length?g.cats:TCATS,all=cats.flatMap(cat=>TRIVIA[cat].filter(q=>q.d>=4).map(q=>({...q,cat}))),seen=new Set([...tused(),...g.list.map(qk)]);
+ let p=all.filter(q=>!seen.has(qk(q)));if(!p.length)p=all;const q=p[Math.floor(Math.random()*p.length)];tused().push(qk(q));
  g.wn=(g.wn||0)+1;g.mc=null;g.wg={id:'w'+g.wn+Date.now().toString(36),q:mcQ(q),st:'bet',bets:{},dr:{},ans:{},by:{},res:{},endAt:0,warned:false};
  g.teams.forEach(t=>{if(!wgMax(t))g.wg.bets[t]=0});cue('turn');
  if(g.teams.every(t=>g.wg.bets[t]!=null)){S.screen='twg';wgAsk();return}go('twg')}
@@ -208,7 +212,7 @@ function wgLock(t,v,by){const w=S.tg&&S.tg.wg;if(!w||w.st!=='q'||w.ans[t]!=null|
 function wgReveal(){const g=S.tg,w=g&&g.wg;if(!w||w.st!=='q')return;w.st='done';beep(2);
  g.teams.forEach(t=>{const b=w.bets[t]||0,ok=w.ans[t]===w.q.a,d=ok?b:-b;w.res[t]=d;if(b){tAdd(t,d);g.log.push({q:w.q.q,a:w.q.o[w.q.a],w:t,p:d})}});render()}
 function vTwg(){const g=S.tg,w=g.wg,q=w.q,ids=g.teams,last=g.i+1>=g.list.length;
- const top=`${tScores()}<div class="tj-q mc"><div class="tj-meta">Wager round · ${esc(q.cat)} · 400 or 500</div><h2>${w.st==='bet'?'Place your bets':esc(q.q)}</h2></div>`;
+ const top=`${tScores()}<div class="tj-q mc"><div class="tj-meta">Wager round · ${esc(q.cat)} · 400 or 500</div><h2>${w.st==='bet'?'Place your bets':esc(q.q)}</h2>${w.st==='bet'?'':tFlag(q.f)}</div>`;
  let body='';
  if(w.st==='bet')body=`<p class="muted" style="text-align:center;margin:0">Bet any part of your points. Get it right and you win your bet. Get it wrong and you lose it.</p>
   <div class="tdgrid" style="--n:${ids.length}">${ids.map(t=>{const mx=wgMax(t),lk=w.bets[t]!=null,v=w.dr[t]??0;return`<div class="tdteam" style="${tSty(t)}"><h3>${esc(tName(t))}</h3><p class="small" style="margin:0;font-weight:700">${mx?`Can bet up to ${fmt(mx)}`:'No points to bet, so this team sits out'}</p>
@@ -273,9 +277,9 @@ setInterval(()=>{if(party&&!party.host){const el=document.querySelector('[data-t
 function trivPub(st){if(st.k!=='trivia')return;const g=S.tg,c=TC(),live=['tboard','tq','tmc','twg','tfinal'].includes(S.screen)&&g;
  st.tm=live?g.m:tMode();st.tt=live?g.teams:TT.slice(0,c.n);st.tn=st.tt.map(t=>tName(t).slice(0,24));st.ts=live?st.tt.map(t=>g.sc[t]||0):null;
  if(S.screen==='tboard'&&g&&g.board)st.tv={t:g.turn,c:g.board.map(c=>[c.cat.slice(0,22),c.tiles.map(x=>x.done?[x.v,x.done]:[x.v])])};
- else if(S.screen==='tq'&&g&&g.cur){const q=g.cur,j=judgeId();st.tv={id:q.id,v:q.v,c:q.q.cat,q:q.q.q,b:q.buzz,by:q.by,tr:q.tried,r:q.res,a:q.res||(j&&j!=='host')?q.q.a:null}}
- else if(S.screen==='tmc'&&g&&g.mc){const m=g.mc,q=g.list[g.i];st.tv={id:m.id,i:g.i,n:g.list.length,c:q.cat,q:q.q,o:q.o,t:m.t,st:m.st,out:m.out,r:m.res,by:m.by,a:m.res?q.a:null,left:Math.round(mcLeft(m)*10)/10,run:m.run}}
- else if(S.screen==='twg'&&g&&g.wg){const w=g.wg,q=w.q,ids=g.teams;st.tv={id:w.id,st:w.st,c:q.cat,q:w.st==='bet'?null:q.q,o:w.st==='bet'?null:q.o,a:w.st==='done'?q.a:null,mx:ids.map(wgMax),bl:ids.map(t=>w.bets[t]!=null?1:0),al:ids.map(t=>w.ans[t]!=null?1:0),bt:w.st==='done'?ids.map(t=>w.bets[t]||0):null,pk:w.st==='done'?ids.map(t=>w.ans[t]??-1):null,left:w.st==='q'?Math.round(Math.max(0,(w.endAt-Date.now())/1000)*10)/10:0,run:w.st==='q'}}
+ else if(S.screen==='tq'&&g&&g.cur){const q=g.cur,j=judgeId();st.tv={id:q.id,v:q.v,c:q.q.cat,q:q.q.q,f:q.q.f,b:q.buzz,by:q.by,tr:q.tried,r:q.res,a:q.res||(j&&j!=='host')?q.q.a:null}}
+ else if(S.screen==='tmc'&&g&&g.mc){const m=g.mc,q=g.list[g.i];st.tv={id:m.id,i:g.i,n:g.list.length,c:q.cat,q:q.q,f:q.f,o:q.o,t:m.t,st:m.st,out:m.out,r:m.res,by:m.by,a:m.res?q.a:null,left:Math.round(mcLeft(m)*10)/10,run:m.run}}
+ else if(S.screen==='twg'&&g&&g.wg){const w=g.wg,q=w.q,ids=g.teams;st.tv={id:w.id,st:w.st,c:q.cat,q:w.st==='bet'?null:q.q,f:w.st==='bet'?null:q.f,o:w.st==='bet'?null:q.o,a:w.st==='done'?q.a:null,mx:ids.map(wgMax),bl:ids.map(t=>w.bets[t]!=null?1:0),al:ids.map(t=>w.ans[t]!=null?1:0),bt:w.st==='done'?ids.map(t=>w.bets[t]||0):null,pk:w.st==='done'?ids.map(t=>w.ans[t]??-1):null,left:w.st==='q'?Math.round(Math.max(0,(w.endAt-Date.now())/1000)*10)/10:0,run:w.st==='q'}}
  else if(S.screen==='tdraft'&&S.td){const d=S.td;st.tv={id:d.id,need:d.need,pk:st.tt.map(t=>d.picks[t]||[]),sp:spinPub(d.sp),won:d.won,cats:d.cats,lv:tMode()==='mc'?c.lv:null}}}
 /* taps from phones: buzz, lock in an answer, the judge marks right or wrong */
 function trivPhone(){if(!party||!party.host||kindOf(S.screen)!=='trivia')return;const seen=party.seenEv||(party.seenEv={}),g=S.tg,jd=judgeId();
@@ -316,18 +320,18 @@ function trivFollowAll(f,me,head){if(!f||f.k!=='trivia')return null;const x=f.tv
   const opt=i=>`<button class="mc-opt ${x.st==='done'?(i===x.a?'right':'dim'):pick===i?'mine':''}" type="button" ${myTeam&&x.st==='q'&&!al?`data-tpact="twl" data-v="${i}"`:'disabled'}><i>${LETTERS[i]}</i><span>${esc(x.o[i])}</span></button>`;
   body=`<p class="muted small" style="margin:0;font-weight:700">Wager round · ${esc(x.c)} · 400 or 500</p>`;
   if(x.st==='bet')body+=`<h2 class="ftitle">Place your bets</h2><p class="muted small" style="margin:0">Right wins your bet. Wrong loses it. You'll see the question after everyone bets.</p>${!myTeam?'':!mx?'<p class="fnote">Your team has no points to bet, so you sit this one out.</p>':lk?'<p class="fnote">Your team\'s bet is locked in.</p>':`<div class="wgbet ph" style="--tc:${col(myTeam)}"><label>Bet up to ${fmt(mx)}<input id="tpbet" data-keep type="number" inputmode="numeric" min="0" max="${mx}" step="50" value="0"></label><div class="row"><button type="button" class="ghost small" data-tpact="twbq" data-v="0" data-m="${mx}">0</button><button type="button" class="ghost small" data-tpact="twbq" data-v="half" data-m="${mx}">Half</button><button type="button" class="ghost small" data-tpact="twbq" data-v="all" data-m="${mx}">All</button></div><button type="button" class="fbig" style="background:${col(myTeam)};color:#fff" data-tpact="twbl" data-m="${mx}">Lock bet</button><p class="muted small" style="margin:0">The first one on your team to lock it in decides.</p></div>`}`;
-  else body+=`<h2 class="ftitle">${esc(x.q)}</h2>${x.st==='q'?`<div class="mc-turn" style="--tc:var(--ink);--tl:#eef0f7"><span>${myTeam?(al?'Locked in. Waiting for the others.':'Your team answers. The first tap locks it in.'):'Every team answers'}</span><b class="mc-clock" data-tclock>${Math.ceil(+x.left||0)}</b></div>`:`<p class="tj-res">${ids.map((t,i)=>{const b=+x.bt[i]||0,ok=x.pk[i]===x.a;return`${nm(t)} ${!b?'sat out':ok?'+'+fmt(b):'−'+fmt(b)}`}).join(' · ')}</p>`}<div class="mc-grid sm">${x.o.map((_,i)=>opt(i)).join('')}</div>`}
+  else body+=`<h2 class="ftitle">${esc(x.q)}</h2>${tFlag(x.f,1)}${x.st==='q'?`<div class="mc-turn" style="--tc:var(--ink);--tl:#eef0f7"><span>${myTeam?(al?'Locked in. Waiting for the others.':'Your team answers. The first tap locks it in.'):'Every team answers'}</span><b class="mc-clock" data-tclock>${Math.ceil(+x.left||0)}</b></div>`:`<p class="tj-res">${ids.map((t,i)=>{const b=+x.bt[i]||0,ok=x.pk[i]===x.a;return`${nm(t)} ${!b?'sat out':ok?'+'+fmt(b):'−'+fmt(b)}`}).join(' · ')}</p>`}<div class="mc-grid sm">${x.o.map((_,i)=>opt(i)).join('')}</div>`}
  else if(f.s==='tq'&&x){const tr=x.tr||[],jb=f.tm==='jbuzz';let act='';
   if(x.r)act=`<div class="tj-ans"><small>Answer</small><b>${esc(x.a||'')}</b></div><p class="tj-res">${x.r==='none'?'No points on this one.':nm(x.r)+' banks '+(+x.v)+'.'}</p>`;
   else if(me.role==='judge'&&f.jd===myPeer())act=x.b?`<p class="tj-who" style="color:${col(x.b)}">${x.by?esc(x.by)+' ('+nm(x.b)+')':nm(x.b)} is answering</p><div class="tj-ans"><small>Answer</small><b>${esc(x.a||'')}</b></div><div class="tj-mark"><button class="ok" data-tpact="tjm" data-v="c" type="button">Correct</button><button class="no" data-tpact="tjm" data-v="w" type="button">Wrong</button></div>`:`<div class="tj-ans"><small>Answer (only you see this)</small><b>${esc(x.a||'')}</b></div><p class="muted" style="text-align:center">Waiting for a team to ${jb?'buzz in':'answer'}…</p><div class="row" style="justify-content:center"><button class="tnob" data-tpact="tjm" data-v="n" type="button">Nobody knows it</button></div>`;
   else if(x.b)act=`<p class="tj-who" style="color:${col(x.b)}">${x.by?esc(x.by)+' · ':''}${nm(x.b)}${x.b===myTeam?' (your team)':''} ${jb?'buzzed in':tr.length?'can steal':'answers'}</p>`;
   else if(jb&&myTeam)act=tr.includes(myTeam)?`<p class="fnote">Your team missed this one.</p>`:`<button type="button" class="fbig tbz" style="--tc:${col(myTeam)}" data-tpact="tbz">Buzz in!</button>`;
   else act=`<p class="muted" style="text-align:center">Waiting for a team to buzz in…</p>`;
-  body=`<div class="tj-q sm"><div class="tj-meta">${esc(x.c)} · ${+x.v}</div><h2>${esc(x.q)}</h2></div>${act}`}
+  body=`<div class="tj-q sm"><div class="tj-meta">${esc(x.c)} · ${+x.v}</div><h2>${esc(x.q)}</h2>${tFlag(x.f,1)}</div>${act}`}
  else if(f.s==='tmc'&&x){const mine=myTeam===x.t,can=mine&&!x.r,lk=me.tlk&&me.tlk.q===x.id&&me.tlk.t===x.t?me.tlk.v:null;
   if(FS!==tFS){tFS=FS;tEnd=x.run?Date.now()+(+x.left||0)*1000:0;tLeft=+x.left||0}
   const opt=i=>{const out=(x.out||[]).includes(i),cls=x.r?(i===x.a?'right':out?'wrong':'dim'):out?'wrong':lk===i?'mine':'';return`<button class="mc-opt ${cls}" type="button" ${can&&!out&&lk===null?`data-tpact="tlk" data-v="${i}"`:'disabled'}><i>${LETTERS[i]}</i><span>${esc(x.o[i])}</span></button>`};
-  body=`<p class="muted small" style="margin:0;font-weight:700">Question ${x.i+1} of ${x.n} · ${esc(x.c)}</p><h2 class="ftitle">${esc(x.q)}</h2>
+  body=`<p class="muted small" style="margin:0;font-weight:700">Question ${x.i+1} of ${x.n} · ${esc(x.c)}</p><h2 class="ftitle">${esc(x.q)}</h2>${tFlag(x.f,1)}
   ${x.r?`<p class="tj-res">${x.r==='none'?'Nobody got it.':(x.by?esc(x.by)+' · ':'')+nm(x.r)+' got it.'}</p>`:`<div class="mc-turn" style="${tSty(x.t)}"><span>${x.st==='steal'?'Steal':'Turn'}: <b>${nm(x.t)}</b>${mine?' (your team)':''}</span><b class="mc-clock" data-tclock>${Math.ceil(+x.left||0)}</b></div>`}
   <div class="mc-grid sm">${x.o.map((_,i)=>opt(i)).join('')}</div>${mine&&!x.r?'<p class="muted small" style="text-align:center">Talk it over. The first one on your team to tap locks it in.</p>':''}`}
  else body=`<h2 class="ftitle">Trivia</h2>`;

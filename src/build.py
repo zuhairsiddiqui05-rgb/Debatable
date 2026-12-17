@@ -4,7 +4,7 @@ rd=lambda p:open(os.path.join(D,p)).read()
 head=rd('head.html');css=rd('extra.css')+rd('trivia.css');app=rd('app.js');cases=rd('cases.js');party=rd('party.js')
 t=open(R+'/topics/topic-bank.js').read()
 bank=t[t.index('const BANK=')+len('const BANK='):];bank=bank[:bank.index('\n};')+3].rstrip(';')
-triv=open(R+'/topics/trivia-bank.js').read()+'\n'+rd('trivia.js')
+triv=rd('flags.js')+'\n'+open(R+'/topics/trivia-bank.js').read()+'\n'+rd('trivia.js')
 assert '</script' not in (bank+cases+triv).lower()
 SEARCH='A party game site with two halves. Gamemodes: red versus blue team debates in Jeopardy, three-topic or pick-for-your-opponent modes, with categories like sports, politics, food, video games, anime and superheroes, timed speeches, interruptions and a human or AI judge. Players can create or join a party with a code or QR code and follow along on their phones, picking roles such as red team, judge or jury. Courtroom: a mock trial game where a prosecution and defense team argue a crime case with exhibits and witnesses, raise objections, face a judge or jury, then see what really happened.'
 

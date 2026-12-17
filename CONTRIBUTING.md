@@ -28,6 +28,7 @@ You only need Python 3 to build. There's no npm, no install step, and no server.
 | `src/build.py` | Glues everything into `index.html` |
 | `topics/topic-bank.js` | Every debate topic, grouped by category |
 | `topics/trivia-bank.js` | Every trivia question, grouped by category |
+| `src/flags.js` | Flag pictures (base64 SVGs from flag-icons, MIT) for the Geography flag questions |
 | `src/trivia.js`, `src/trivia.css` | The Trivia game: Jeopardy (buzz in / take turns) and Multiple Choice |
 | `preview/` | Review screenshots |
 

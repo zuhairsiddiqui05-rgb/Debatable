@@ -1,9 +1,10 @@
 /* Trivia questions, grouped by category.
    Q(level, question, answer, [three wrong answers])
+   Flag questions add a fifth part, the country code of a flag in src/flags.js: Q(1,"Which country's flag is this?","Japan",[...],'jp')
    level 1-5 is the difficulty: Jeopardy uses it for the 100-500 rows, Multiple Choice mixes them all.
    Rules: facts must be checkable and not change over time (no "current" records or this season's stats),
    one clearly right answer, and wrong answers that sound plausible but are clearly wrong. */
-const Q=(d,q,a,w)=>({d,q,a,w});
+const Q=(d,q,a,w,f)=>f?{d,q,a,w,f}:{d,q,a,w};
 const TRIVIA={
  'Anime':[
   Q(1,"In Naruto, what is the name of the Nine-Tailed Fox?","Kurama",["Shukaku","Gyuki","Matatabi"]),
@@ -267,7 +268,60 @@ const TRIVIA={
   Q(5,"What is the capital of Pakistan?","Islamabad",["Karachi","Lahore","Peshawar"]),
   Q(5,"Which country has the longest coastline in the world?","Canada",["Russia","Australia","Indonesia"]),
   Q(5,"What is the driest non-polar desert in the world?","The Atacama Desert",["The Sahara","The Gobi","The Mojave"]),
-  Q(5,"What is the capital of Myanmar?","Naypyidaw",["Yangon","Mandalay","Bagan"])
+  Q(5,"What is the capital of Myanmar?","Naypyidaw",["Yangon","Mandalay","Bagan"]),
+  Q(1,"Which country's flag is this?","The United States",["Liberia","Malaysia","The United Kingdom"],'us'),
+  Q(1,"Which country's flag is this?","Canada",["Peru","Lebanon","Switzerland"],'ca'),
+  Q(1,"Which country's flag is this?","Japan",["Bangladesh","South Korea","Palau"],'jp'),
+  Q(1,"Which country's flag is this?","The United Kingdom",["Australia","New Zealand","The United States"],'gb'),
+  Q(1,"Which country's flag is this?","France",["The Netherlands","Russia","Italy"],'fr'),
+  Q(1,"Which country's flag is this?","Germany",["Belgium","Austria","Spain"],'de'),
+  Q(1,"Which country's flag is this?","Brazil",["Portugal","Argentina","Colombia"],'br'),
+  Q(1,"Which country's flag is this?","China",["Vietnam","Turkey","North Korea"],'cn'),
+  Q(2,"Which country's flag is this?","Italy",["Ireland","Mexico","Hungary"],'it'),
+  Q(2,"Which country's flag is this?","South Korea",["Japan","Taiwan","North Korea"],'kr'),
+  Q(2,"Which country's flag is this?","India",["Ireland","Niger","Pakistan"],'in'),
+  Q(2,"Which country's flag is this?","Switzerland",["Denmark","Tonga","Georgia"],'ch'),
+  Q(2,"Which country's flag is this?","Sweden",["Finland","Norway","Iceland"],'se'),
+  Q(2,"Which country's flag is this?","Australia",["New Zealand","The United Kingdom","Fiji"],'au'),
+  Q(2,"Which country's flag is this?","Turkey",["Tunisia","Pakistan","Algeria"],'tr'),
+  Q(2,"Which country's flag is this?","Greece",["Israel","Finland","Uruguay"],'gr'),
+  Q(2,"Which country's flag is this?","Argentina",["Uruguay","Nicaragua","Honduras"],'ar'),
+  Q(3,"Which country's flag is this?","Ireland",["Italy","Ivory Coast","India"],'ie'),
+  Q(3,"Which country's flag is this?","The Netherlands",["France","Russia","Luxembourg"],'nl'),
+  Q(3,"Which country's flag is this?","Russia",["Serbia","Slovenia","The Netherlands"],'ru'),
+  Q(3,"Which country's flag is this?","Israel",["Greece","Finland","Argentina"],'il'),
+  Q(3,"Which country's flag is this?","Norway",["Iceland","Denmark","Finland"],'no'),
+  Q(3,"Which country's flag is this?","Jamaica",["South Africa","Tanzania","Guyana"],'jm'),
+  Q(3,"Which country's flag is this?","South Africa",["Jamaica","Kenya","Zimbabwe"],'za'),
+  Q(3,"Which country's flag is this?","Ukraine",["Sweden","Poland","Kazakhstan"],'ua'),
+  Q(3,"Which country's flag is this?","Pakistan",["Algeria","Turkey","Saudi Arabia"],'pk'),
+  Q(3,"Which country's flag is this?","Egypt",["Yemen","Syria","Iraq"],'eg'),
+  Q(4,"Which country's flag is this?","Saudi Arabia",["Pakistan","Iran","Algeria"],'sa'),
+  Q(4,"Which country's flag is this?","Nigeria",["Ghana","Pakistan","Ireland"],'ng'),
+  Q(4,"Which country's flag is this?","Poland",["Indonesia","Austria","Singapore"],'pl'),
+  Q(4,"Which country's flag is this?","Chile",["Cuba","Czechia","Panama"],'cl'),
+  Q(4,"Which country's flag is this?","Cuba",["Chile","Liberia","Greece"],'cu'),
+  Q(4,"Which country's flag is this?","Kenya",["South Africa","Uganda","Malawi"],'ke'),
+  Q(4,"Which country's flag is this?","Finland",["Sweden","Iceland","Greece"],'fi'),
+  Q(4,"Which country's flag is this?","The Philippines",["Czechia","Cuba","Kuwait"],'ph'),
+  Q(4,"Which country's flag is this?","Belgium",["Germany","Chad","Romania"],'be'),
+  Q(4,"Which country's flag is this?","Vietnam",["China","Burkina Faso","North Korea"],'vn'),
+  Q(4,"Which country's flag is this?","Colombia",["Venezuela","Ecuador","Bolivia"],'co'),
+  Q(5,"Which country's flag is this?","Ghana",["Bolivia","Ethiopia","Senegal"],'gh'),
+  Q(5,"Which country's flag is this?","Indonesia",["Poland","Singapore","Austria"],'id'),
+  Q(5,"Which country's flag is this?","Nepal",["Bhutan","Sri Lanka","Myanmar"],'np'),
+  Q(5,"Which country's flag is this?","Mongolia",["Kazakhstan","Bhutan","Kyrgyzstan"],'mn'),
+  Q(5,"Which country's flag is this?","Kazakhstan",["Palau","Mongolia","Kyrgyzstan"],'kz'),
+  Q(5,"Which country's flag is this?","Lesotho",["Eswatini","Botswana","Malawi"],'ls'),
+  Q(5,"Which country's flag is this?","Mozambique",["Angola","Zimbabwe","Zambia"],'mz'),
+  Q(5,"Which country's flag is this?","Cambodia",["Laos","Thailand","Myanmar"],'kh'),
+  Q(5,"Which country's flag is this?","Kiribati",["Tuvalu","The Marshall Islands","Fiji"],'ki'),
+  Q(5,"Which country's flag is this?","Eswatini",["Lesotho","Botswana","Namibia"],'sz'),
+  Q(5,"Which country's flag is this?","Papua New Guinea",["The Solomon Islands","Vanuatu","Samoa"],'pg'),
+  Q(5,"Which country's flag is this?","Brunei",["Malaysia","Bhutan","The Maldives"],'bn'),
+  Q(5,"Which country's flag is this?","Sri Lanka",["Bhutan","Nepal","The Maldives"],'lk'),
+  Q(5,"Which country's flag is this?","Estonia",["Latvia","Lithuania","Finland"],'ee'),
+  Q(5,"Which country's flag is this?","Latvia",["Estonia","Lithuania","Austria"],'lv')
  ],
  'History':[
   Q(1,"Who was the first President of the United States?","George Washington",["John Adams","Thomas Jefferson","Benjamin Franklin"]),
