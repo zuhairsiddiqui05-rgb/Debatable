@@ -92,6 +92,7 @@ That's the difficulty (1 to 5, used for the 100 to 500 rows in Jeopardy), the qu
 - **Facts must be checkable and not change.** No "current" records, this season's stats, or anything a new game or season could change.
 - **One clearly right answer**, and wrong answers that sound plausible but are clearly wrong.
 - Keep at least 2 questions per difficulty in each category so Jeopardy boards vary between games.
+- Every category needs **at least 45 questions** (Zuhair, Dec 17). There are 11 categories now, including History and Geography.
 
 ## Adding or changing Courtroom cases
 
@@ -133,9 +134,10 @@ These were decided by Zuhair. Check before changing them:
 ### Trivia rules (Zuhair, Dec 17)
 
 - Three Trivia modes: Jeopardy: Buzz in, Jeopardy: Take turns, and Multiple Choice.
-- Jeopardy is a classic grid: 3 to 6 categories, 100 to 500. Buzz in: anyone can buzz (phone or host screen), right adds the points, wrong subtracts them and the other team can steal; whoever gets it right picks next. Take turns: the picking team answers, a miss lets the other team steal, no minus points, picks alternate.
+- Trivia has **no Red/Blue and no leaders**. It's 2 or 3 teams, and players name their teams anything on the setup screen.
+- Jeopardy is a classic grid: 3 to 6 categories, 100 to 500. Buzz in: anyone can buzz (phone or host screen), right adds the points, wrong subtracts them and the other teams can still buzz; whoever gets it right picks next. Take turns: the picking team answers, a miss passes the steal to the next team, no minus points, picks rotate.
 - The judge (or host) marks Jeopardy answers. The judge's phone shows the answer.
-- Multiple Choice takes turns: 100 for a right answer, a miss or time running out lets the other team steal for 50 from the choices left. The Red Chief / Blue Captain locks in from their phone (anyone on the team if there's no leader), or the host taps it.
+- Multiple Choice takes turns: 100 for a right answer, a miss or time running out lets the next team steal for 50 from the choices left. Anyone on the team can lock in from their phone, or the host taps it. 12, 18 or 24 questions.
 
 ## Ideas and open questions
 
