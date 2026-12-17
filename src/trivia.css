@@ -70,3 +70,29 @@ button.tj-tile:hover:not(:disabled){background:#2b3c99;transform:translateY(-2px
 @media(max-width:700px){.tteams,.tl-grid,.tfinal{grid-template-columns:1fr}.tj-buzz{grid-template-columns:1fr}}
 .tj-buzz button{display:grid;place-content:center;gap:2px;line-height:1.15}.tj-buzz button small{font-size:13px;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
 .tnob{border:1.5px solid #d8dce6;border-radius:12px;padding:12px 22px;background:#fff;font:inherit;font-weight:800;color:inherit;cursor:pointer}
+
+/* category draft, wager round */
+.tdnote{color:var(--redt,#b91c1c);font-size:13px;font-weight:700;margin:6px 0 0}
+.tdgrid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px}
+.tdgrid.sm{grid-template-columns:1fr;gap:8px}
+.tdteam{background:var(--tl);color:var(--tc);border-radius:22px;padding:16px 18px;display:grid;gap:10px;align-content:start}
+.tdteam h3{margin:0;font-size:20px}
+.tdslots{display:grid;gap:6px}
+.tdslot{background:#fff;border-radius:12px;padding:8px 12px;display:grid;gap:1px;color:var(--ink)}
+.tdslot small{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--tc)}
+.tdslot.sp{border:2px dashed var(--tc)}.tdslot.in{border-style:solid;background:#dcfce7}.tdslot.out{opacity:.5;text-decoration:line-through}
+.tcats.sm{gap:6px}.tcats.sm button{padding:7px 12px;font-size:14px}
+.tcats button:disabled{opacity:.45}
+.tdn{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--ink);font-size:12px}
+.tdcat{display:inline-flex;border-radius:999px;padding:10px 16px;font-weight:800;background:var(--ink);color:#fff}
+.tdspin{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center;margin:22px 0}
+.tdspin-t{display:grid;gap:14px;justify-items:start}
+.tdspin.sm{grid-template-columns:1fr;justify-items:center;gap:10px;margin:10px 0}
+.wgbet{display:grid;gap:8px}.wgbet input{font-size:22px;font-weight:800}
+.wgbet.ph label{display:grid;gap:6px;font-weight:800;color:var(--tc)}
+.wgok{margin:0;font-weight:800}
+.wgd{font-family:var(--hfont);font-size:32px}
+.wgrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--tl);color:var(--tc);border-radius:16px;padding:10px 14px}
+.wgrow b{margin-right:auto}.wgrow button{min-width:54px;font-weight:800}
+.tpname{display:grid;gap:6px;font-weight:800;color:var(--tc);margin-top:10px}.tpname input{font-size:20px;font-weight:700}.tpname small{font-weight:600;color:var(--mut)}
+@media(max-width:700px){.tdgrid{grid-template-columns:1fr}.tdspin{grid-template-columns:1fr;justify-items:center}.tdspin-t{justify-items:center;text-align:center}}

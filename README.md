@@ -37,13 +37,13 @@ Each team's leader (Red Chief, Blue Captain) gives the opening, whatever they ac
 The two modes:
 
 - **Single topic**: best of three debates. If a team leads after two, they win. A tie means a third debate. Topics come from the bank, a shuffle, or the host types their own.
-- **Pick for your opponent**: each team picks a topic and side for the other team. Also best of three. If it's tied after two, a coin flip decides which of the first two topics you debate again. A setup option, "Both teams pick new topics", has each team pick a new topic for the other instead, and the coin decides between those.
+- **Pick for your opponent**: each team picks a topic and side for the other team. Also best of three. If it's tied after two, a 50/50 spin decides which of the first two topics you debate again. A setup option, "Both teams pick new topics", has each team pick a new topic for the other instead, and the coin decides between those.
 
 Topic categories include Basketball, Football, UFC, Politics, Food, Popular Video Games, Anime and Superheroes. Anime, Video Games and Superheroes have **subsections** (like Naruto, One Piece, GTA, Halo, Batman, The Boys). Pick "All" or choose the ones you want.
 
 ## Trivia
 
-Quiz battles for 2 or 3 teams with names you choose, in 11 categories (including History and Geography), with at least 45 questions each. Jeopardy uses a classic 100 to 500 board, with buzzing as a setting (on: teams buzz in from their own phones, off: teams take turns); Multiple Choice gives each team a turn against the clock, and a miss can be stolen by the next team. Phones can buzz in, lock in answers, and the judge marks answers on their phone.
+Quiz battles for 2 or 3 teams with names you choose, in 11 categories (including History and Geography), with at least 45 questions each. Jeopardy uses a classic 100 to 500 board, with buzzing as a setting (on: teams buzz in from their own phones, off: teams take turns); Multiple Choice gives each team a turn against the clock, and a miss can be stolen by the next team. Before each game the teams pick the categories from their phones, and a 50/50 wheel decides the last one. Multiple Choice lets the host pick the difficulty and has a wager round after every 10 questions. Phones can buzz in, pick tiles, lock in answers and bets, and rename their team in the lobby. The judge marks Jeopardy answers on their phone.
 
 ## Courtroom
 
