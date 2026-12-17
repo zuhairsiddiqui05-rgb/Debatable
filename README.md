@@ -41,6 +41,10 @@ The two modes:
 
 Topic categories include Basketball, Football, UFC, Politics, Food, Popular Video Games, Anime and Superheroes. Anime, Video Games and Superheroes have **subsections** (like Naruto, One Piece, GTA, Halo, Batman, The Boys). Pick "All" or choose the ones you want.
 
+## Trivia
+
+Red vs blue quiz battles in 11 categories. Jeopardy: Buzz in and Jeopardy: Take turns use a classic 100 to 500 board; Multiple Choice gives each team a turn against the clock, and a miss can be stolen by the other team. Phones can buzz in, lock in answers, and the judge marks answers on their phone.
+
 ## Courtroom
 
 - A judge, a Prosecution team, a Defense team, and an optional Jury.
