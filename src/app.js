@@ -233,7 +233,7 @@ function vDebate(){const d=S.debate,ps=phases(d),p=ps[d.ph],ai=S.cfg.judge==='ai
  <div class="lower">
   ${ai||D?`<div class="card"><h3>Live transcript</h3><div class="tx" id="tx">${txHtml()}</div><p class="muted small" id="partial" style="margin:8px 0 0">${esc(partial)}</p></div>`:''}
   <div class="card" ${ai||D?'':'style="grid-column:1/-1"'}><h3>Judge notes</h3><textarea id="notes" placeholder="${ai?'Anything the mic missed. The AI judge reads these too.':'Strong points, fouls, big moments. The summary uses these too.'}">${esc(d.notes)}</textarea></div>
- </div></div>`}
+ </div></div>${svHostPop()}`}
 
 const micLabel=()=>{const ai=S.screen==='trial'?S.cc.judge==='ai':S.cfg.judge==='ai';return ai?(listening?'AI judge is listening':'Turn on mic for AI judge'):(listening?'Recording':'Record speeches')};
 function txHtml(){const d=timer();if(!d||!d.tx.length)return`<p class="ev">Nothing heard yet. Turn on the mic and speeches appear here, labeled by team.</p>`;
@@ -298,7 +298,7 @@ function chalf(t){const tr=S.trial,p=curPh(),role=t===tr.pros?'pros':'def',live=
  return`<section class="half ${role} ${live?'live':''}">
  <span class="role">${role==='pros'?'Prosecution':'Defense'}</span>
  <div class="st" style="font-size:clamp(20px,2.2vw,26px)">${role==='pros'?'Prove '+esc(cs.defendant.split(',')[0])+' is guilty':'Show '+esc(cs.defendant.split(',')[0])+' is not guilty'}</div>
- <div class="roster" data-roster="${t}">${rosterHtml(t)}</div><div><div class="lab">${role==='pros'?'Lead Prosecutor':'Lead Defense'} · gives the opening</div><div class="spk">${esc(leadNick(t)||'Nobody yet')}</div></div>
+ <div class="roster" data-roster="${t}">${rosterHtml(t)}</div><div><div class="lab">${role==='pros'?'Lead Prosecutor':'Lead Defense'} · gives the opening</div><div class="spk">${esc(leadNick(t)||'Nobody yet')}</div></div>${(tr.caseBy||{})[t]?`<div><div class="lab">Making the case</div><div class="spk">${esc(tr.caseBy[t])}</div></div>`:''}
  ${live?`<span class="badge">Speaking</span>`:''}
  <div class="foot">
   <div class="row" style="justify-content:space-between"><span class="lab">Objections left</span><span class="dots">${Array.from({length:+S.cc.objs},(_,i)=>`<i class="${i<tr.objs[t]?'on':''}"></i>`).join('')}</span></div>
@@ -321,7 +321,7 @@ function vTrial(){const tr=S.trial,ps=cphases(tr),p=ps[tr.ph],ai=S.cc.judge==='a
  <div class="lower">
   ${ai||D?`<div class="card"><h3>Court transcript</h3><div class="tx" id="tx">${txHtml()}</div><p class="muted small" id="partial" style="margin:8px 0 0">${esc(partial)}</p></div>`:''}
   <div class="card" ${ai||D?'':'style="grid-column:1/-1"'}><h3>Judge's notes</h3><textarea id="notes" placeholder="Key moments, strong evidence, sustained objections.">${esc(tr.notes)}</textarea></div>
- </div></div>${tr.obj?objModal():''}`}
+ </div></div>${tr.obj?objModal():''}${svHostPop()}`}
 
 /* ---------- objection popup: shown on every screen for OBJ_SECS while the judge rules or the jury votes ---------- */
 const OBJ_SECS=10,OBJ_SHOW=1800;
@@ -434,8 +434,8 @@ function paint(){const d=timer();if(!d)return;const c=$('#clock');if(!c)return;c
  const pl=$('#play');if(pl){pl.textContent=d.run?'Pause':s===0?'Time\'s up':d.left<p.secs?'Resume':'Start';pl.disabled=s===0}}
 setInterval(()=>{if(!S||(S.screen!=='debate'&&S.screen!=='trial'))return;const d=timer();if(d&&d.run){paint();if(d.left<=0){d.run=false;beep(3);flash('var(--ink)','Time\'s up');paint();pub();saveGame()}else{const c=Math.ceil(d.left);if(c===10&&!d.warned){d.warned=true;cue('warn')}if(c<=3&&d.tick!==c){d.tick=c;cue('tick')}}}},200);
 function beep(n){try{if(!actx)return;for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=n>1?660:880;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*.35;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.3)}}catch(e){}}
-function setPhase(i){const d=S.debate,p=phases(d)[i];d.ph=i;d.left=p.secs;d.run=false;d.warned=false;if(p.k!=='prep')d.tx.push({ev:1,x:p.name+(p.who&&p.who!=='floor'?', '+name(p.who):'')+' begins'});if(p.k==='open')d.floor=d.first;if(p.who)cue('turn');render()}
-function setCPhase(i){const tr=S.trial,p=cphases(tr)[i];tr.ph=i;tr.left=p.secs;tr.run=false;tr.warned=false;tr.tx.push({ev:1,x:p.name+(p.who?', '+(p.who==='pros'?'Prosecution':'Defense'):'')+' begins'});if(p.who)cue('turn');render()}
+function setPhase(i){const d=S.debate,p=phases(d)[i];if(p.k==='open'&&!d.voted){d.voted=1;startVote([d.first],'open')}d.ph=i;d.left=p.secs;d.run=false;d.warned=false;if(p.k!=='prep')d.tx.push({ev:1,x:p.name+(p.who&&p.who!=='floor'?', '+name(p.who):'')+' begins'});if(p.k==='open')d.floor=d.first;if(p.who)cue('turn');render()}
+function setCPhase(i){const tr=S.trial,p=cphases(tr)[i];if(p.k==='bp'&&!tr.voted){tr.voted=1;startVote([tr.pros,other(tr.pros)],'case')}tr.ph=i;tr.left=p.secs;tr.run=false;tr.warned=false;tr.tx.push({ev:1,x:p.name+(p.who?', '+(p.who==='pros'?'Prosecution':'Defense'):'')+' begins'});if(p.who)cue('turn');render()}
 /* ---------- undo the last locked score or ruling ---------- */
 function keepUndo(){const {undo,...rest}=S;S.undo=JSON.stringify(rest)}
 const UNDO_ON=['board','pick','final','creveal','cfinal'];
@@ -541,13 +541,13 @@ Reply with JSON only: {"verdict":"guilty" or "not guilty","why":"two or three pl
  tr.aibusy=0;if(S.screen==='cverdict')render()}
 
 /* game actions shared by the host's buttons and the judge's or players' phones */
-function doToggle(){const x=timer();if(!x||(S.trial&&S.trial.obj&&S.screen==='trial'))return;const p=curPh();if(p.k==='prep')return;if(x.run){x.left=Math.max(0,(x.endAt-Date.now())/1000);x.run=false}else if(x.left>0){x.endAt=Date.now()+x.left*1000;x.run=true}render()}
+function doToggle(){const x=timer();if(!x||(S.sv&&!S.sv.res)||(S.trial&&S.trial.obj&&S.screen==='trial'))return;const p=curPh();if(p.k==='prep')return;if(x.run){x.left=Math.max(0,(x.endAt-Date.now())/1000);x.run=false}else if(x.left>0){x.endAt=Date.now()+x.left*1000;x.run=true}render()}
 function doPlus(){const x=timer();if(!x||curPh().k==='prep')return;x.left+=30;if(x.run)x.endAt+=30000;x.warned=false;x.tick=0;toast('+30 seconds');render()}
 function doNext(){if(S.screen==='debate'){const d=S.debate;if(d.ph>=phases(d).length-1){d.run=false;if(listening&&D)D.stop().catch(()=>{});S.verdict={red:0,blue:0};go('verdict')}else setPhase(d.ph+1)}
  else if(S.screen==='trial'){const tr=S.trial;if(tr.obj)return;const ps=cphases(tr);if(tr.ph>=ps.length-1){tr.run=false;if(listening&&D)D.stop().catch(()=>{});go('cverdict')}else setCPhase(tr.ph+1)}}
 /* whoever interrupts takes the floor for their team */
-function doInt(t,by){const d=S.debate;if(!d||phases(d)[d.ph].k!=='open'||!(d.ints[t]>0)||d.floor===t)return;d.ints[t]--;d.floor=t;d.floorBy=by||'';d.tx.push({ev:1,x:(by?by+' ('+name(t)+')':name(t))+' interrupts'});flash(`var(--${t})`,(by?by+' interrupts!':name(t)+' interrupts!'));cue('int');render()}
-function doObject(t,by){const tr=S.trial;if(!tr||tr.obj||!(tr.objs[t]>0))return;const p=curPh();if(!p.who||tside(p.who)===t)return;tr.wasRun=tr.run;if(tr.run){tr.left=Math.max(0,(tr.endAt-Date.now())/1000);tr.run=false}const m=objMode(),now=Date.now();tr.obj={id:now.toString(36),by:t,who:by||'',m,at:now,endAt:now+OBJ_SECS*1000,tl:{s:0,o:0},hv:null};cue('int');render();if(m==='ai'&&SAMPLE)aiObjection()}
+function doInt(t,by){const d=S.debate;if(!d||(S.sv&&!S.sv.res)||phases(d)[d.ph].k!=='open'||!(d.ints[t]>0)||d.floor===t)return;d.ints[t]--;d.floor=t;d.floorBy=by||'';d.tx.push({ev:1,x:(by?by+' ('+name(t)+')':name(t))+' interrupts'});flash(`var(--${t})`,(by?by+' interrupts!':name(t)+' interrupts!'));cue('int');render()}
+function doObject(t,by){const tr=S.trial;if(!tr||(S.sv&&!S.sv.res)||tr.obj||!(tr.objs[t]>0))return;const p=curPh();if(!p.who||tside(p.who)===t)return;tr.wasRun=tr.run;if(tr.run){tr.left=Math.max(0,(tr.endAt-Date.now())/1000);tr.run=false}const m=objMode(),now=Date.now();tr.obj={id:now.toString(36),by:t,who:by||'',m,at:now,endAt:now+OBJ_SECS*1000,tl:{s:0,o:0},hv:null};cue('int');render();if(m==='ai'&&SAMPLE)aiObjection()}
 function leadVerdictVote(){const tr=S.trial;if(!party||!party.host||!tr)return null;const ld=leadId('jury');if(!ld)return null;const x=ld==='host'?party.hvote:(others().find(p=>p.peer===ld)||{presence:{}}).presence.vote;return x&&x.id===tr.id&&(x.v==='g'||x.v==='n')?x.v:null}
 const bossOnPhone=()=>{if(!party||!party.host)return false;const b=clockBoss();return!!b&&b!=='host'};
 /*@PARTY@*/
@@ -637,6 +637,7 @@ document.addEventListener('click',e=>{
  case'cai':aiVerdict();break;
  case'cback':tr.jv=null;go('trial');break;
  case'reveal':tr.revealed=true;S.undo=null;beep(1);render();break;
+ case'svote':case'snot':{const sv=S.sv;if(!sv||sv.res||!party||!party.host||!sv.teams.includes(party.role))break;if(a==='snot'){sv.hnot=true;sv.hv=null}else if(!sv.hnot)sv.hv=v;render();break}
  case'nextcase':newTrial();break;
  case'cfinal':go('cfinal');break;
  case'cmatch':S.cc.match=v;render();break;
