@@ -43,7 +43,7 @@ Topic categories include Basketball, Football, UFC, Politics, Food, Popular Vide
 
 ## Trivia
 
-Red vs blue quiz battles in 11 categories. Jeopardy: Buzz in and Jeopardy: Take turns use a classic 100 to 500 board; Multiple Choice gives each team a turn against the clock, and a miss can be stolen by the other team. Phones can buzz in, lock in answers, and the judge marks answers on their phone.
+Quiz battles for 2 or 3 teams with names you choose, in 11 categories (including History and Geography), with at least 45 questions each. Jeopardy: Buzz in and Jeopardy: Take turns use a classic 100 to 500 board; Multiple Choice gives each team a turn against the clock, and a miss can be stolen by the next team. Phones can buzz in, lock in answers, and the judge marks answers on their phone.
 
 ## Courtroom
 
