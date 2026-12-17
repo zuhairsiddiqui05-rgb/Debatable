@@ -107,6 +107,7 @@ These were decided by Zuhair. Check before changing them:
 - Leaders give the opening speeches. After that, anyone on a team can interrupt or object from their phone, and whoever interrupts takes the floor.
 - The judge runs the clock from their phone (Start/Pause, +30s, Next phase). The host's screen keeps those buttons as a backup, except +30s, which only the judge has. With no judge, the Lead Juror can add 30 seconds.
 - The Lead Juror's vote breaks jury ties, on objections and on the verdict.
+- Before the open round (debates) and Making your case (Courtroom), each team gets a 15 second vote on who starts. Players can tap Not Me to leave the vote. A tie, or no votes, is a random pick. A team with one player skips the vote.
 - The public site has a human judge only. There's no AI judge or mic there, and it should stay free with no accounts.
 - Keep the look light and clean.
 

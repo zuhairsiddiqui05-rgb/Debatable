@@ -228,3 +228,18 @@ body:has(.objpop) #toast{bottom:auto;top:84px}
 .froles .subpick button,.froles.court .subpick button{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);min-height:64px;font-size:inherit;font-weight:inherit;box-shadow:none}
 .froles .subpick button[aria-pressed=true],.froles.court .subpick button[aria-pressed=true]{border-color:#e7c36a;background:#fffaf0;color:var(--ink);box-shadow:0 0 0 3px rgba(231,195,106,.35)}
 .froles .subpick button[disabled]{opacity:.5}
+/* "who starts" vote popup */
+.svpop{grid-template-rows:1fr auto;place-items:center}
+.svcard{grid-row:1;align-self:center;background:#fff;border-radius:24px;padding:22px;width:min(92vw,760px);display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:enter .3s ease;max-height:72vh;overflow:auto}
+.svcard h3{font-size:clamp(24px,3vw,32px);margin:0}
+.svcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.svteam{display:grid;gap:8px;align-content:start;background:var(--bg);border-radius:18px;padding:14px}
+.svteam h4{margin:0;font-size:18px;font-family:var(--hfont)}
+.svc{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:50px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:16px;text-align:left;width:100%}
+.svc b{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:999px;background:#e9ebf3}
+button.svc[aria-pressed=true]{border-color:#e7c36a;background:#fffaf0;box-shadow:0 0 0 3px rgba(231,195,106,.4)}
+.svnot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;border:2px dashed #d9342b;background:#fff5f4;color:#b42318;font-weight:800;font-size:16px}
+.svnot span{font-size:24px;line-height:1}
+.svout{margin:0;font-weight:700;color:#b42318}
+.svwin{font-family:var(--hfont);font-weight:900;font-size:clamp(28px,4vw,40px);animation:stamp .45s cubic-bezier(.2,1.6,.4,1) both}
+body:has(.svpop) #toast{top:auto;bottom:96px}
