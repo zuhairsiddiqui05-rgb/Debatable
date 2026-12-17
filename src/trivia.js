@@ -1,20 +1,21 @@
-/* ---------- Trivia: Jeopardy (buzz in), Jeopardy (take turns), Multiple Choice ----------
+/* ---------- Trivia: Jeopardy (buzzing on or off) and Multiple Choice ----------
    2 or 3 teams with names the host types in. No leaders: anyone on a team can buzz or lock in.
    Questions live in topics/trivia-bank.js (TRIVIA). This file holds every Trivia screen, the host's
    game logic, what the host sends to phones (trivPub) and what phones show and send (trivFollowAll, data-tpact). */
 const TCATS=Object.keys(TRIVIA).sort((a,b)=>a.localeCompare(b));
 const TMODES={
- jbuzz:['Jeopardy: Buzz in','A classic board of categories worth 100 to 500. Anyone can buzz in. Right answers bank the points, wrong ones lose them, and the other teams can steal.'],
- jturn:['Jeopardy: Take turns','The same classic board, but teams take turns. The team that picks a tile answers it. Miss it and the next team gets a try to steal.'],
+ jeo:['Jeopardy','A classic board of categories worth 100 to 500. Teams buzz in from their own phones, or turn buzzing off and take turns. Miss it and the next team can steal.'],
  mc:['Multiple Choice','Teams take turns answering against the clock, four choices each. Miss it and the next team can steal from the choices left.']};
 const TT=['ta','tb','tc'];                       // team ids (also the party role ids for trivia teams)
 const TCOL={ta:['#0f766e','#e3f4f0'],tb:['#c2410c','#fff0e6'],tc:['#6d28d9','#f1ebff']};
 const TJ_ROWS=5,MC_PTS=100,MC_STEAL=50;
-const DEFTC={mode:'jbuzz',cats:['Anime','Basketball','Food','Movies','Video Games'],nq:12,secs:20,n:2,teams:['Team 1','Team 2','Team 3']};
+const DEFTC={mode:'jeo',buzz:true,cats:['Anime','Basketball','Food','Movies','Video Games'],nq:12,secs:20,n:2,teams:['Team 1','Team 2','Team 3']};
 let savedTC={};try{savedTC=JSON.parse(localStorage.getItem('dt-tcfg')||'{}')}catch(e){}
-const TC=()=>{if(!S.tc){const c={...DEFTC,...savedTC};c.cats=(c.cats||[]).filter(x=>TRIVIA[x]);c.n=c.n===3?3:2;c.teams=TT.map((_,i)=>String((c.teams||[])[i]||DEFTC.teams[i]).slice(0,24));if(!TMODES[c.mode])c.mode='jbuzz';if(![12,18,24].includes(+c.nq))c.nq=12;S.tc=c}return S.tc};
+const TC=()=>{if(!S.tc){const c={...DEFTC,...savedTC};c.cats=(c.cats||[]).filter(x=>TRIVIA[x]);c.n=c.n===3?3:2;c.teams=TT.map((_,i)=>String((c.teams||[])[i]||DEFTC.teams[i]).slice(0,24));if(c.mode==='jbuzz'||c.mode==='jturn'){c.buzz=c.mode==='jbuzz';c.mode='jeo'}if(!TMODES[c.mode])c.mode='jeo';c.buzz=c.buzz!==false;if(![12,18,24].includes(+c.nq))c.nq=12;S.tc=c}return S.tc};
 const saveTC=()=>{try{localStorage.setItem('dt-tcfg',JSON.stringify(TC()))}catch(e){}};
-const isJ=m=>m==='jbuzz'||m==='jturn';
+const isJ=m=>m==='jeo'||m==='jbuzz'||m==='jturn';
+/* the mode the game actually plays: Jeopardy with buzzing on is 'jbuzz', with it off 'jturn' */
+const tMode=()=>{const c=TC();return c.mode==='jeo'?(c.buzz?'jbuzz':'jturn'):c.mode};
 const tcatOk=()=>{const c=TC(),n=c.cats.length;return isJ(c.mode)?n>=3&&n<=6:n>=1};
 const tused=()=>S.tused||(S.tused=[]);
 const LETTERS=['A','B','C','D'];
@@ -30,7 +31,7 @@ function tPick(cat,d,taken){const L=TRIVIA[cat],u=tused(),fresh=q=>!u.includes(q
  for(const dd of [d,d+1,d-1,d+2,d-2]){const p=L.filter(q=>q.d===dd&&fresh(q));if(p.length)return p[Math.floor(Math.random()*p.length)]}
  const p=L.filter(q=>!taken.includes(q.q));return p.find(q=>q.d===d)||p[0]}
 
-function startTrivia(){const c=TC(),m=c.mode,teams=TT.slice(0,c.n);S.undo=null;
+function startTrivia(){const c=TC(),m=tMode(),teams=TT.slice(0,c.n);S.undo=null;S.fj=null;
  const base={m,teams,sc:Object.fromEntries(teams.map(t=>[t,0])),log:[]};
  if(isJ(m)){const taken=[];
   S.tg={...base,turn:teams[0],board:c.cats.slice(0,6).map(cat=>({cat,tiles:Array.from({length:TJ_ROWS},(_,i)=>{const q=tPick(cat,i+1,taken);taken.push(q.q);return{v:(i+1)*100,q:{...q,cat},done:0}})})),cur:null};
@@ -45,6 +46,7 @@ function tAdd(t,p){S.tg.sc[t]+=p;if(p>0)glowQ.add('ts-'+t)}
 function tjOpen(ci,ri){const g=S.tg,tl=g.board[ci].tiles[ri];if(tl.done||g.cur)return;
  g.cur={c:ci,r:ri,v:tl.v,q:tl.q,id:Date.now().toString(36),pk:g.turn,buzz:g.m==='jturn'?g.turn:null,by:'',tried:[],res:null,peek:false};
  tused().push(tl.q.q);cue('turn');go('tq')}
+// a buzz only ever counts for the buzzer's own team: never the judge, the audience or another team (Zuhair, Dec 17)
 function tjBuzz(t,by){const g=S.tg,q=g&&g.cur;if(!q||q.res||q.buzz||g.m!=='jbuzz'||!g.teams.includes(t)||q.tried.includes(t))return;
  q.buzz=t;q.by=by||'';cue('int');flash(TCOL[t][0],(by?by+' buzzed in!':tName(t)+' buzzed in!'));render()}
 function tjMark(ok){const g=S.tg,q=g&&g.cur;if(!q||q.res||!q.buzz)return;const t=q.buzz;
@@ -116,13 +118,18 @@ function vTsetup(){const c=TC(),j=isJ(c.mode),n=c.cats.length;return`<div class=
  <section class="sec" style="padding-top:0"><h2>Categories</h2><p class="muted" style="margin:-6px 0 14px">${j?'Pick 3 to 6. Each one becomes a column on the board.':'Questions are mixed from the ones you pick.'} <b>${n} picked</b></p>
   <div class="tcats">${TCATS.map(k=>`<button type="button" data-tact="tcat" data-v="${esc(k)}" aria-pressed="${c.cats.includes(k)}">${esc(k)}<small>${TRIVIA[k].length}</small></button>`).join('')}</div>
   <div class="row" style="margin-top:12px"><button type="button" class="ghost small" data-tact="tcatrand">${j?'Random 5':'All of them'}</button><button type="button" class="ghost small" data-tact="tcatnone">Clear</button></div></section>
- ${j?'':`<section class="sec" style="padding-top:0"><h2>Rules</h2><div class="opts">
+ ${j?`<section class="sec" style="padding-top:0"><h2>Rules</h2><div class="opts">
+  <label>Buzzing<div class="seg">${[[1,'On'],[0,'Off']].map(([x,l])=>`<button type="button" data-tact="tbz" data-v="${x}" aria-pressed="${!!c.buzz===!!x}">${l}</button>`).join('')}</div></label></div>
+  <p class="note">${c.buzz?'Teams buzz in from their own phones, and each phone only buzzes for its own team. A right answer banks the points and picks next. A wrong answer loses them, and the other teams can still buzz in.':'Teams take turns. The team that picks a tile answers it. A miss lets the next team steal, with no minus points.'} The judge marks every answer.</p></section>`:`<section class="sec" style="padding-top:0"><h2>Rules</h2><div class="opts">
   <label>Questions<div class="seg">${[12,18,24].map(x=>`<button type="button" data-tact="tnq" data-v="${x}" aria-pressed="${+c.nq===x}">${x}</button>`).join('')}</div></label>
   <label>Seconds to answer<div class="seg">${[15,20,30].map(x=>`<button type="button" data-tact="tsecs" data-v="${x}" aria-pressed="${+c.secs===x}">${x}</button>`).join('')}</div></label></div>
   <p class="note">Teams take turns. A right answer is worth ${MC_PTS}. A miss or running out of time hands the question to the next team to steal for ${MC_STEAL}.</p></section>`}
  <section class="sec" style="padding-top:0;padding-bottom:48px"><button class="pri go" data-tact="tstart" type="button" ${tcatOk()?'':'disabled'}>Next: the lobby</button>${tcatOk()?'':`<p class="muted small">${j?(n<3?'Pick at least 3 categories.':'Pick 6 or fewer categories.'):'Pick at least one category.'}</p>`}</section></div>`}
 // Only the judge marks Jeopardy answers (Zuhair, Dec 17), so in a party a Jeopardy game can't start without one. The host can be the judge.
 const tNoJudge=()=>TC().mode!=='mc'&&!!(party&&party.host)&&!judgeId();
+// Buzzing needs each team on its own phone, so with no party it can't start (one shared screen would let anyone buzz for anyone)
+const tNoPhones=()=>tMode()==='jbuzz'&&!(party&&party.host);
+const tBlock=()=>tNoPhones()?'Buzzing needs phones. Tap the QR button to open a party, or turn buzzing off.':tNoJudge()?'Someone needs to take the Judge spot.':'';
 function tJoin(v){if(v==='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');return}
  if(party&&party.host){if(party.role===v)return;party.role=v;party.lead=false;PR&&PR.presence({role:v,lead:false}).catch(()=>{});updPartyBtn();renderParty()}
  else{if(S.hrole===v)return;S.hrole=v;S.hlead=false}
@@ -136,9 +143,9 @@ function vTlobby(){const c=TC(),me=hostRole(),jt=judgeTakenBy(),judge=c.mode!=='
  <div class="lead" style="padding-top:6px"><h2>${esc(TMODES[c.mode][0])} lobby</h2><p>Tap a team to join it. Everyone who joins with the QR code starts in the Audience and picks their own team.${judge?' The judge marks answers right or wrong and sees the answer on their phone.':''}</p></div>
  <div class="lgrid tl-grid" style="--n:${c.n}">
   ${judge?tile('judge','Marks answers right or wrong','','ljudge'):''}
-  ${TT.slice(0,c.n).map(t=>tile(t,c.mode==='jbuzz'?'Anyone on the team can buzz in':'Anyone on the team can answer',`background:${TCOL[t][0]}`,'')).join('')}
+  ${TT.slice(0,c.n).map(t=>tile(t,tMode()==='jbuzz'?'Anyone on the team can buzz in from their phone':'Anyone on the team can answer',`background:${TCOL[t][0]}`,'')).join('')}
  </div>
- <div class="row" style="margin:22px 0 48px"><button class="pri go" data-tact="tgo" type="button" ${tNoJudge()?'disabled':''}>Start the game</button>${tNoJudge()?'<span class="muted small" style="align-self:center">Someone needs to take the Judge spot.</span>':''}<button data-act="goto" data-v="tsetup" type="button">Back to settings</button></div></div>`}
+ <div class="row" style="margin:22px 0 48px"><button class="pri go" data-tact="tgo" type="button" ${tBlock()?'disabled':''}>Start the game</button>${tBlock()?`<span class="muted small" style="align-self:center">${tBlock()}</span>`:''}${tNoPhones()?'<button class="ghost" data-tact="tbz" data-v="0" type="button">Turn buzzing off</button>':''}<button data-act="goto" data-v="tsetup" type="button">Back to settings</button></div></div>`}
 function tRank(sc,ids){const top=Math.max(...ids.map(t=>sc[t]||0)),w=ids.filter(t=>(sc[t]||0)===top);return{top,w}}
 function vTfinal(){const g=S.tg,ids=tIds(),{w}=tRank(g.sc,ids),order=[...ids].sort((a,b)=>(g.sc[b]||0)-(g.sc[a]||0));return`<div class="wrap" style="padding-block:10px 48px">
  <div class="crown" style="color:${w.length===1?TCOL[w[0]][0]:'var(--ink)'}">${w.length===1?esc(tName(w[0]))+' wins':w.length===ids.length?'It\'s a tie':w.map(t=>esc(tName(t))).join(' and ')+' tie for first'}</div>
@@ -147,7 +154,7 @@ function vTfinal(){const g=S.tg,ids=tIds(),{w}=tRank(g.sc,ids),order=[...ids].so
  <div class="row"><button class="pri go" data-tact="tagain" type="button">Play again</button><button data-act="goto" data-v="tsetup" type="button">Change settings</button><button data-act="goto" data-v="home" type="button">Home</button></div></div>`}
 const TVIEWS={tmodes:vTmodes,tsetup:vTsetup,tlobby:vTlobby,tboard:vTboard,tq:vTq,tmc:vTmc,tfinal:vTfinal};
 const TICON=`<svg viewBox="0 0 240 150" aria-hidden="true"><rect x="14" y="20" width="212" height="118" rx="14" fill="#16215c"/>${[0,1,2].map(r=>[0,1,2,3].map(c=>`<rect x="${26+c*50}" y="${32+r*34}" width="42" height="26" rx="5" fill="${r===1&&c===2?'#f5c542':'#2b3a8f'}"/>`).join('')).join('')}<text x="${26+2*50+21}" y="${32+34+19}" text-anchor="middle" font-size="16" font-weight="800" fill="#16215c" font-family="system-ui">?</text></svg>`;
-const trivHomePanel=()=>`<button class="panel t" data-act="land" data-v="t" type="button"><div><h1>Trivia</h1><p style="margin-top:12px">Quiz battles for 2 or 3 teams, on sports, anime, movies, history and more.</p></div>${TICON}<ul><li>Jeopardy: Buzz in</li><li>Jeopardy: Take turns</li><li>Multiple Choice</li></ul><span class="cta">Play →</span></button>`;
+const trivHomePanel=()=>`<button class="panel t" data-act="land" data-v="t" type="button"><div><h1>Trivia</h1><p style="margin-top:12px">Quiz battles for 2 or 3 teams, on sports, anime, movies, history and more.</p></div>${TICON}<ul><li>Jeopardy (buzz in or take turns)</li><li>Multiple Choice</li></ul><span class="cta">Play →</span></button>`;
 
 /* host clicks */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tact]');if(!b||!S)return;const a=b.dataset.tact,v=b.dataset.v,c=TC();
@@ -161,7 +168,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tact]');if
  case'tsecs':c.secs=+v;saveTC();render();break;
  case'tstart':if(!tcatOk())break;c.teams=c.teams.map((x,i)=>String(x).trim()||DEFTC.teams[i]);saveTC();go('tlobby');break;
  case'tjoin':tJoin(v);break;
- case'tgo':case'tagain':if(tNoJudge()){toast('Someone needs to take the Judge spot first');break}startTrivia();break;
+ case'tgo':case'tagain':if(tBlock()){toast(tBlock());break}startTrivia();break;
+ case'tbz':c.buzz=v==='1';saveTC();render();break;
  case'topen':tjOpen(+b.dataset.c,+b.dataset.r);break;
  case'tbuzz':if(hostPlays(b.dataset.t))tjBuzz(b.dataset.t);break;
  case'tpeek':if(S.tg.cur&&hostPlays('judge')){S.tg.cur.peek=true;render()}break;
@@ -182,7 +190,7 @@ setInterval(()=>{if(party&&!party.host){const el=document.querySelector('[data-t
 
 /* ---------- what the host sends to phones ---------- */
 function trivPub(st){if(st.k!=='trivia')return;const g=S.tg,c=TC(),live=['tboard','tq','tmc','tfinal'].includes(S.screen)&&g;
- st.tm=c.mode;st.tt=live?g.teams:TT.slice(0,c.n);st.tn=st.tt.map(t=>tName(t).slice(0,24));st.ts=live?st.tt.map(t=>g.sc[t]||0):null;
+ st.tm=live?g.m:tMode();st.tt=live?g.teams:TT.slice(0,c.n);st.tn=st.tt.map(t=>tName(t).slice(0,24));st.ts=live?st.tt.map(t=>g.sc[t]||0):null;
  if(S.screen==='tboard'&&g&&g.board)st.tv={t:g.turn,c:g.board.map(c=>[c.cat.slice(0,22),c.tiles.map(x=>x.done?[x.v,x.done]:[x.v])])};
  else if(S.screen==='tq'&&g&&g.cur){const q=g.cur,j=judgeId();st.tv={id:q.id,v:q.v,c:q.q.cat,q:q.q.q,b:q.buzz,by:q.by,tr:q.tried,r:q.res,a:q.res||(j&&j!=='host')?q.q.a:null}}
  else if(S.screen==='tmc'&&g&&g.mc){const m=g.mc,q=g.list[g.i];st.tv={id:m.id,i:g.i,n:g.list.length,c:q.cat,q:q.q,o:q.o,t:m.t,st:m.st,out:m.out,r:m.res,by:m.by,a:m.res?q.a:null,left:Math.round(mcLeft(m)*10)/10,run:m.run}}}
@@ -190,7 +198,7 @@ function trivPub(st){if(st.k!=='trivia')return;const g=S.tg,c=TC(),live=['tboard
 function trivPhone(){if(!party||!party.host||kindOf(S.screen)!=='trivia'||!S.tg)return;const seen=party.seenEv||(party.seenEv={}),g=S.tg;
  others().forEach(p=>{['tbz','tlk','tjm'].forEach(k=>{const e=p.presence[k];if(!e||typeof e!=='object'||!e.id||seen[p.peer+k]===e.id)return;seen[p.peer+k]=e.id;if(Math.abs(Date.now()-(+e.at||0))>20000)return;
   const r=p.presence.role,n=pstr(p.presence.nick,20)||'Someone';
-  if(k==='tbz'&&S.screen==='tq'&&g.cur&&e.q===g.cur.id&&g.teams.includes(r))tjBuzz(r,n);
+  if(k==='tbz'&&S.screen==='tq'&&g.cur&&e.q===g.cur.id&&g.teams.includes(r)&&e.t===r&&judgeId()!==p.peer)tjBuzz(r,n);
   else if(k==='tlk'&&S.screen==='tmc'&&g.mc&&e.q===g.mc.id&&r===g.mc.t)mcLock(r,+e.v,n);
   else if(k==='tjm'&&S.screen==='tq'&&g.cur&&e.q===g.cur.id&&r==='judge'&&judgeId()===p.peer){if(e.v==='n'){if(!g.cur.res)tjNobody()}else tjMark(e.v==='c')}})})}
 
@@ -227,6 +235,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tpact]');i
  if(a==='trole'){const v=b.dataset.v;if(FS.s!=='tlobby'){toast('Pick your team once the host opens the lobby');return}if(v==='judge'&&party.role!=='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');return}
   party.role=v;party.lead=false;party.next=null;party.late=false;PR&&PR.presence({role:v,lead:false}).catch(()=>{});toast(v==='aud'?'You\'re watching':v==='judge'?'You\'re the judge':'You joined '+tName(v,FS));render();return}
  const x=FS.tv;if(!x)return;const ev={id:Math.random().toString(36).slice(2,9),at:Date.now(),q:x.id};
- if(a==='tbz'){party.tbz=ev;PR&&PR.presence({tbz:ev}).catch(()=>{});try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}toast('You buzzed in')}
+ if(a==='tbz'){const t=party.role;if(!(FS.tt||[]).includes(t)||FS.tm!=='jbuzz'||(x.tr||[]).includes(t)||x.b||x.r)return;ev.t=t;party.tbz=ev;PR&&PR.presence({tbz:ev}).catch(()=>{});try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}toast('You buzzed in')}
  else if(a==='tlk'){ev.v=+b.dataset.v;party.tlk={q:x.id,t:x.t,v:ev.v};PR&&PR.presence({tlk:ev}).catch(()=>{});toast('Locked in '+LETTERS[ev.v]);render()}
  else if(a==='tjm'){ev.v=b.dataset.v;PR&&PR.presence({tjm:ev}).catch(()=>{});toast(ev.v==='c'?'Marked correct':ev.v==='n'?'Nobody got it':'Marked wrong')}});
