@@ -10,9 +10,9 @@ const TT=['ta','tb','tc'];                       // team ids (also the party rol
 const TCOL={ta:['#0f766e','#e3f4f0'],tb:['#c2410c','#fff0e6'],tc:['#6d28d9','#f1ebff']};
 const TJ_ROWS=5,MC_PTS=100,MC_STEAL=50,WAGER_EVERY=10,TBOARD=5;
 const TLV=[[1,'100','Easiest'],[2,'200','Easy'],[3,'300','Medium'],[4,'400','Hard'],[5,'500','Hardest']];
-const DEFTC={mode:'jeo',buzz:true,cats:['Anime','Basketball','Food','Movies','Video Games'],nq:10,secs:20,lv:[1,2,3,4,5],n:2,teams:['Team 1','Team 2','Team 3']};
+const DEFTC={mode:'jeo',buzz:true,cats:['Anime','Basketball','Food','Movies & TV','Video Games'],nq:10,secs:20,lv:[1,2,3,4,5],n:2,teams:['Team 1','Team 2','Team 3']};
 let savedTC={};try{savedTC=JSON.parse(localStorage.getItem('dt-tcfg')||'{}')}catch(e){}
-const TC=()=>{if(!S.tc){const c={...DEFTC,...savedTC};c.cats=(c.cats||[]).filter(x=>TRIVIA[x]);c.n=c.n===3?3:2;c.teams=TT.map((_,i)=>String((c.teams||[])[i]||DEFTC.teams[i]).slice(0,24));if(c.mode==='jbuzz'||c.mode==='jturn'){c.buzz=c.mode==='jbuzz';c.mode='jeo'}if(!TMODES[c.mode])c.mode='jeo';c.buzz=c.buzz!==false;if(![10,20,30].includes(+c.nq))c.nq=10;c.lv=(Array.isArray(c.lv)?c.lv:[]).map(Number).filter(x=>x>=1&&x<=5);if(!c.lv.length)c.lv=[1,2,3,4,5];S.tc=c}return S.tc};
+const TC=()=>{if(!S.tc){const c={...DEFTC,...savedTC};c.cats=(c.cats||[]).map(x=>x==='Movies'?'Movies & TV':x).filter(x=>TRIVIA[x]);c.n=c.n===3?3:2;c.teams=TT.map((_,i)=>String((c.teams||[])[i]||DEFTC.teams[i]).slice(0,24));if(c.mode==='jbuzz'||c.mode==='jturn'){c.buzz=c.mode==='jbuzz';c.mode='jeo'}if(!TMODES[c.mode])c.mode='jeo';c.buzz=c.buzz!==false;if(![10,20,30].includes(+c.nq))c.nq=10;c.lv=(Array.isArray(c.lv)?c.lv:[]).map(Number).filter(x=>x>=1&&x<=5);if(!c.lv.length)c.lv=[1,2,3,4,5];S.tc=c}return S.tc};
 const saveTC=()=>{try{localStorage.setItem('dt-tcfg',JSON.stringify(TC()))}catch(e){}};
 const isJ=m=>m==='jeo'||m==='jbuzz'||m==='jturn';
 /* the mode the game actually plays: Jeopardy with buzzing on is 'jbuzz', with it off 'jturn' */
