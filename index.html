@@ -4463,6 +4463,12 @@ const courtPros=f=>f&&f.k==='court'?((f.t&&f.t.pros)||f.pr||'red'):null;
 const roleName=(r,f)=>{if(TT.includes(r))return tName(r,f);const P=courtPros(f);if(P&&(r==='red'||r==='blue'))return r===P?'Prosecution':'Defense';return({red:'Red team',blue:'Blue team',judge:'Judge',jury:'Jury',aud:'Audience'})[r]||''};
 const LIVE=['board','pick','debate','verdict','trial','cverdict','creveal','tdraft','tboard','tq','tmc','twg'];
 const locked=(role,s)=>!!role&&role!=='aud'&&LIVE.includes(s);
+/* before round 1 starts (Pick for your opponent's first topic pick, the trivia category draft) the game hasn't really begun,
+   so anyone still in the Audience, like a phone that just joined, can jump onto a team (Zuhair, Dec 17) */
+const preGame=(s,r)=>s==='tdraft'||((s==='pick'||s==='board')&&!(+r));
+const freeSeat=r=>!r||r==='aud';
+/* the spots this game has. A spot from another game (a trivia team in a debate, Red in trivia) doesn't count there */
+function rolesOk(f){if(!f||!f.k)return null;if(f.k==='trivia')return[...(f.tt||TT.slice(0,2)),...(f.tm==='mc'?[]:['judge']),'aud'];return rolesFor(f).map(r=>r[0])}
 const hostF=()=>({k:kindOf(S.screen),pr:S.pros,cj:!!S.cc.jury,dc:S.cc.dec,n:[name('red'),name('blue')],t:S.trial&&['trial','cverdict','creveal'].includes(S.screen)?{pros:S.trial.pros,jury:!!S.cc.jury}:null});
 const roundId=f=>f.t?'t'+f.t.id:f.d?'d'+f.d.q:'';
 function rolesFor(f){const N=f?f.n:['Red team','Blue team'],P=courtPros(f);
@@ -4528,11 +4534,12 @@ function pubState(){const jd=party&&party.host?judgeId():null,jp=jd&&jd!=='host'
 function pub(){if(!party||!party.host||!PR)return;lastPub=Date.now();PR.emit('state',pubState()).catch(()=>{})}
 
 async function createParty(reuse){if(!ROOM){pm.err=STANDALONE?'Live sync is not available right now. Check your internet connection.':'Parties are not available in this view. Open the game on claude.ai while signed in.';renderParty();return}
- pm.busy=true;pm.err='';renderParty();const code=reuse&&reuse.code||code4();
- try{PR=await ROOM.join('p-'+code);if(!reuse)await PR.emit('state',{s:'home'})}catch(e){pm.busy=false;PR&&PR.leave&&PR.leave().catch(()=>{});PR=null;pm.err=e&&e.code==='not_permitted'?'Only the game\'s owner or an editor can host a party. You can still join one.':'Could not start a party. Check your connection and try again.';renderParty();return}
+ pm.busy=true;pm.err='';renderParty();const code=reuse&&reuse.code||code4();if(party&&party.code===code)dropParty();
+ let room=null;try{room=await ROOM.join('p-'+code);if(!reuse)await room.emit('state',{s:'home'})}catch(e){pm.busy=false;room&&room.leave&&room.leave().catch(()=>{});pm.err=e&&e.code==='not_permitted'?'Only the game\'s owner or an editor can host a party. You can still join one.':'Could not start a party. Check your connection and try again.';renderParty();return}
+ dropParty();PR=room;
  party={code,host:true,role:reuse?reuse.role:S.hrole||null,lead:reuse?!!reuse.lead:!!S.hlead,seen:{}};pm.busy=false;pm.view='host';if(reuse)pm.open=false;
  PR.presence({host:true,nick:'Host',...(party.role?{role:party.role,lead:party.lead}:{})}).catch(()=>{});
- PR.onPeers(ch=>{const sig=peerSig(ch.peers);if(sig===party.psig)return;party.psig=sig;peers=[...ch.peers];pub();roleToasts();phoneEvents();if(S.screen==='lobby'||S.screen==='tlobby'){render();renderParty();updPartyBtn();return}renderParty();updPartyBtn();updRosters();if(S.screen==='verdict'&&judgePoints())return;if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
+ room.onPeers(ch=>{if(PR!==room||!party)return;const sig=peerSig(ch.peers);if(sig===party.psig)return;party.psig=sig;peers=[...ch.peers];pub();roleToasts();phoneEvents();if(S.screen==='lobby'||S.screen==='tlobby'){render();renderParty();updPartyBtn();return}renderParty();updPartyBtn();updRosters();if(S.screen==='verdict'&&judgePoints())return;if(S.screen==='cverdict'){const jr=judgePhone();if(jr){if(jr==='n')S.trial.over=true;rule(jr);return}render()}});
  clearInterval(pubTimer);pubTimer=setInterval(pub,2500);pub();renderParty();updPartyBtn()}
 
 /* taps from phones: interrupt, objection, and the judge's (or Lead Juror's) clock buttons */
@@ -4544,26 +4551,27 @@ function phoneEvents(){if(!party||!party.host)return;const seen=party.seenEv||(p
   else if(k==='pobj'&&S.screen==='trial'&&(r==='red'||r==='blue'))doObject(r,n);
   else if(p.peer===boss&&(S.screen==='debate'||S.screen==='trial')){if(k==='plus')doPlus();else if(k==='ptog'&&r==='judge')doToggle();else if(k==='pnext'&&r==='judge')doNext()}})});trivPhone()}
 function roleToasts(){if(!party||!party.host)return;const seen=party.seen||(party.seen={});const msgs=[];
- others().forEach(p=>{const r=pstr(p.presence.role,10),was=seen[p.peer];seen[p.peer]=r;if(r&&r!==was&&!LIVE.includes(S.screen)){const n=pstr(p.presence.nick,20)||'Someone';msgs.push(r==='aud'?(was?`${n} moved to the Audience`:`${n} joined the Audience`):`${n} joined ${S.screen==='lobby'?lobbyLabel(r):roleName(r,hostF())}`)}});
+ others().forEach(p=>{const r=pstr(p.presence.role,10),was=seen[p.peer];seen[p.peer]=r;if(r&&r!==was&&(!LIVE.includes(S.screen)||preGame(S.screen,S.round))){const n=pstr(p.presence.nick,20)||'Someone';msgs.push(r==='aud'?(was?`${n} moved to the Audience`:`${n} joined the Audience`):`${n} joined ${S.screen==='lobby'?lobbyLabel(r):roleName(r,hostF())}`)}});
  if(msgs.length)toast(msgs.slice(-2).join(' · '))}
 async function joinParty(reuse){const code=pm.code.trim().toLowerCase().replace(/[^a-z0-9]/g,''),nick=pm.nick.trim().slice(0,20);
  if(code.length!==4){pm.err='Party codes are 4 characters.';renderParty();return}if(!nick){pm.err='Type a nickname so others know who you are.';renderParty();return}
  if(!ROOM){pm.err=STANDALONE?'Live sync is not available right now. Check your internet connection.':'Parties are not available in this view. Open the game on claude.ai while signed in, from a link the host shared with you.';renderParty();return}
- pm.busy=true;pm.err='';renderParty();
- try{PR=await ROOM.join('p-'+code)}catch(e){pm.busy=false;pm.err='Could not join that party. Check the code and try again.';if(reuse){pm.open=true;pm.view='join'}renderParty();return}
+ pm.busy=true;pm.err='';renderParty();if(party&&party.code===code)dropParty();
+ let room;try{room=await ROOM.join('p-'+code)}catch(e){pm.busy=false;pm.err='Could not join that party. Check the code and try again.';if(reuse){pm.open=true;pm.view='join'}renderParty();return}
+ dropParty();PR=room;
  party={code,host:false,nick,role:reuse&&ROLE_IDS.includes(reuse.role)?reuse.role:null,lead:!!(reuse&&reuse.lead),next:reuse&&reuse.next||null,nextLead:!!(reuse&&reuse.nextLead),vote:null};pm.busy=false;pm.open=false;FS=null;
  try{localStorage.setItem('dt-nick',nick)}catch(e){}
  PR.presence(party.role?{nick,role:party.role,lead:party.lead}:{nick}).catch(()=>{});if(reuse)toast('Back in party '+code.toUpperCase());
- PR.on('state',m=>{if(!m||!m.data||typeof m.data!=='object')return;const prev=FS;FS=m.data;phoneCues(prev,FS);
+ room.on('state',m=>{if(PR!==room||!party||!m||!m.data||typeof m.data!=='object')return;const prev=FS;FS=m.data;phoneCues(prev,FS);
   if(prev&&LIVE.includes(prev.s)&&LIVE.includes(FS.s)&&(party.role==='red'||party.role==='blue')){const a=myLead(party,prev),b=myLead(party,FS);if(a!==b)toast(b?`You're ${leadName(party.role,FS)} this round`:`You're ${agentName(party.role,FS)} this round. Leaders take turns.`)}if(prev&&prev.s!=='verdict'&&FS.s==='verdict'&&party.jp)party.jp=null;
-  if(!party.role){party.role='aud';party.late=LIVE.includes(FS.s);PR.presence({role:'aud'}).catch(()=>{})}
+  if(!party.role){party.role='aud';party.late=LIVE.includes(FS.s)&&!preGame(FS.s,FS.r);PR.presence({role:'aud'}).catch(()=>{})}
   else if(party.role==='aud'&&party.next&&FS.s==='lobby'){const P=courtPros(FS)||'red';party.role=party.next==='pros'?P:party.next==='def'?other(P):party.next;party.lead=!!party.nextLead&&hasLead(party.role);party.next=null;party.late=false;PR.presence({role:party.role,lead:party.lead}).catch(()=>{})}
   if(party.lead&&leadTakenBy(party.role)){toast(leadTakenBy(party.role)+' is already '+leadName(party.role,FS));party.lead=false;PR.presence({lead:false}).catch(()=>{})}
   if(FS.fj&&FS.fj===myPeer()&&party.role==='jury'){party.role='judge';party.lead=false;PR.presence({role:'judge',lead:false}).catch(()=>{});toast("You're the only juror and there's no judge, so you're the judge now")}
   if(party.role==='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');party.role='aud';PR.presence({role:'aud'}).catch(()=>{})}
-  else if(FS.k==='court'&&party.role&&party.role!=='aud'&&!rolesFor(FS).some(r=>r[0]===party.role)){party.role='aud';PR.presence({role:'aud'}).catch(()=>{});toast(FS.dc==='jury'?'This court has no judge, so you moved to the Audience':'You moved to the Audience')}
+  else if(party.role&&party.role!=='aud'&&rolesOk(FS)&&!rolesOk(FS).includes(party.role)){const was=party.role;party.role='aud';party.lead=false;party.pick=null;PR.presence({role:'aud',lead:false}).catch(()=>{});toast(FS.k==='court'&&was==='judge'&&FS.dc==='jury'?'This court has no judge, so you moved to the Audience':'This game has different teams, so pick your spot again')}
   {const o=FS.t&&FS.t.ob;if(o){const at=Date.now()-(+o.el||0)*1000;if(!party.ob||party.ob.id!==o.id||Math.abs(party.ob.at-at)>800)party.ob={id:o.id,at}}}const x=FS.t||FS.d;if(x){const l=Number(x.left)||0;if(x.run)fEnd=Date.now()+l*1000;else{fEnd=0;fLeft=l}}render()});
- PR.onPeers(ch=>{const sig=peerSig(ch.peers);if(!party||sig===party.psig)return;party.psig=sig;peers=[...ch.peers];if(!party.host)render()});
+ room.onPeers(ch=>{if(PR!==room||!party)return;const sig=peerSig(ch.peers);if(sig===party.psig)return;party.psig=sig;peers=[...ch.peers];if(!party.host)render()});
  renderParty();updPartyBtn();render()}
 
 /* rejoin the same party after a refresh, with the same name and role */
@@ -4575,7 +4583,10 @@ function phoneCues(a,b){if(!party||party.host||!a||!b)return;const x=a.d||a.t,y=
  if((me==='red'||me==='blue')&&y.who===me&&x.who!==me&&b.s===a.s){vib(200);cue('turn');toast('Your team has the floor')}
  if(y.left===0&&x.left>0&&y.k===x.k)vib([120,80,120]);
  if(y.ob&&(!x.ob||x.ob.id!==y.ob.id)){vib([60,40,60]);cue('int')}}
-function leaveParty(){if(PR)PR.leave().catch(()=>{});PR=null;party=null;FS=null;peers=[];clearInterval(pubTimer);pm={...pm,open:false,view:'menu',err:''};renderParty();updPartyBtn();render()}
+/* drop the current party's connection. Each party's listeners check they still own PR, so an old party's
+   updates can't leak into a new one (that's what made a player who switched parties not count as a player) */
+function dropParty(){if(PR)PR.leave().catch(()=>{});PR=null;party=null;FS=null;peers=[];clearInterval(pubTimer)}
+function leaveParty(){dropParty();pm={...pm,open:false,view:'menu',err:''};renderParty();updPartyBtn();render()}
 
 function updPartyBtn(){const b=$('#partyBtn');if(!b)return;b.textContent=party?(party.host?`Party ${party.code.toUpperCase()} · ${others().length}${party.role?' · You: '+roleName(party.role,hostF()):''}`:`In party ${party.code.toUpperCase()}`):'Join / create a party';b.classList.toggle('on',!!party)}
 
@@ -4608,14 +4619,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pact]');if
  else if(a==='create')createParty();
  else if(a==='leave')leaveParty();
  else if(a==='copy'){try{navigator.clipboard.writeText(ART_URL+'#party-'+party.code).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy failed'})}catch(x){}}
- else if(a==='rpick'){if(!party||(!party.host&&(!FS||FS.s!=='lobby')))return;const v=b.dataset.v;party.pick=party.pick===v?null:v;party.pickAt=Date.now();if(party.host)renderParty();else render()}
+ else if(a==='rpick'){if(!party||(!party.host&&(!FS||(FS.s!=='lobby'&&!(preGame(FS.s,FS.r)&&freeSeat(party.role))))))return;const v=b.dataset.v;party.pick=party.pick===v?null:v;party.pickAt=Date.now();if(party.host)renderParty();else render()}
  else if(a==='role'){if(!party)return;const v=b.dataset.v,L=b.dataset.l==='1'&&hasLead(v);
   if(L&&leadTakenBy(v)){toast(leadTakenBy(v)+' is already '+leadName(v,party.host?hostF():FS));return}
   if(v==='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');return}
   if(party.host){if(locked(party.role,S.screen))return;party.role=v;party.lead=L;PR&&PR.presence({role:v,lead:L}).catch(()=>{});renderParty();updPartyBtn();updRosters();render();return}
-  if(!FS||FS.s!=='lobby'){toast('Pick your spot once the host opens the lobby');render();return}
+  const pre=!!FS&&preGame(FS.s,FS.r)&&freeSeat(party.role);
+  if(!FS||(FS.s!=='lobby'&&!pre)){toast('Pick your spot once the host opens the lobby');render();return}
   if(locked(party.role,FS&&FS.s)){party.lockMsg=1;render();return}
-  if(party.role==='aud'&&FS&&LIVE.includes(FS.s)){const P=courtPros(FS);party.next=v==='aud'?null:P&&(v==='red'||v==='blue')?(v===P?'pros':'def'):v;party.nextLead=L;party.nextAt=roundId(FS)}else{party.role=v;party.lead=L;party.next=null;party.late=false;PR&&PR.presence({role:party.role,lead:L}).catch(()=>{})}if(!hasLead(v))party.pick=null;render()}
+  if(party.role==='aud'&&FS&&LIVE.includes(FS.s)&&!pre){const P=courtPros(FS);party.next=v==='aud'?null:P&&(v==='red'||v==='blue')?(v===P?'pros':'def'):v;party.nextLead=L;party.nextAt=roundId(FS)}else{party.role=v;party.lead=L;party.next=null;party.late=false;PR&&PR.presence({role:party.role,lead:L}).catch(()=>{})}if(!hasLead(v))party.pick=null;if(pre&&v!=='aud')toast('You joined '+fullRole(v,L,FS));render()}
  else if(a==='pint'||a==='pobj'||a==='plus'||a==='ptog'||a==='pnext'){if(!party||party.host)return;const e={id:Math.random().toString(36).slice(2,9),at:Date.now()};party[a]=e;PR&&PR.presence({[a]:e}).catch(()=>{});if(a==='pint'||a==='pobj'||a==='plus')toast(a==='pint'?'You interrupted':a==='pobj'?'You objected':'Added 30 seconds')}
  else if(a==='svote'||a==='snot'){const v=FS&&FS.sv;if(!party||party.host||!v||v.r)return;if(a==='snot'){party.svn=v.id;PR&&PR.presence({snot:{id:v.id}}).catch(()=>{})}else{if(party.svn===v.id)return;party.svv={id:v.id,v:b.dataset.v};PR&&PR.presence({svote:party.svv}).catch(()=>{})}render()}
  else if(a==='vote'){if(!party||!FS||!FS.t)return;party.vote={id:FS.t.id,v:b.dataset.v};PR&&PR.presence({vote:party.vote}).catch(()=>{});render()}
@@ -4695,12 +4707,12 @@ function vFollow(){const f=FS,me=party,N=f?f.n:['Red team','Blue team'],nm=t=>es
  if(!f)return head+`<div class="wrap fwait"><h2>Waiting for the host</h2><p class="muted">You're in. The game will appear here as soon as the host's screen sends an update.</p></div>`;
  {const tf=trivFollowAll(f,me,head);if(tf!==null)return tf}
  const RF=rolesFor(f),court=!!courtPros(f);
- const waiting=me.role==='aud'&&LIVE.includes(f.s),CP=courtPros(f),nxt=waiting&&me.next?(me.next==='pros'?CP:me.next==='def'?other(CP):me.next):null,nl=nxt?(hasLead(nxt)?fullRole(nxt,me.nextLead,f):(RF.find(r=>r[0]===nxt)||[])[1]):'';
+ const pre=preGame(f.s,f.r)&&freeSeat(me.role),waiting=me.role==='aud'&&LIVE.includes(f.s)&&!pre,CP=courtPros(f),nxt=waiting&&me.next?(me.next==='pros'?CP:me.next==='def'?other(CP):me.next):null,nl=nxt?(hasLead(nxt)?fullRole(nxt,me.nextLead,f):(RF.find(r=>r[0]===nxt)||[])[1]):'';
  const audNote=me.role==='aud'?`<div class="faud">${waiting?(nxt?`<b>You're in the Audience for this round.</b> You'll join as <b>${nl}</b> when the next game starts. Tap Audience to stay watching.`:`<b>You're in the Audience${me.late?' because the game had already started':''}.</b> Follow along below, and tap a role to join the next game.`):`<b>You're in the Audience.</b> Tap a spot to join the game.`}</div>`:'';
  const lk=locked(me.role,f.s),lockNote=lk?`<p class="small muted" style="margin:0 0 8px">🔒 You're locked in on <b>${esc(roleName(me.role,f))}</b> until this game ends.${hasLead(me.role)&&me.role!=='jury'&&f.ld?` This round you're <b>${esc(fullRole(me.role,myLead(me,f),f))}</b>. Leaders take turns each round.`:''}</p>`:'';
  if(me.pick===undefined)me.pick=hasLead(me.role)?me.role:null;if(me.pick&&!RF.some(r=>r[0]===me.pick))me.pick=null;
  const inLobby=f.s==='lobby',live=LIVE.includes(f.s);
- const roles=!inLobby?(live?(lk?lockNote:me.role==='aud'?`<div class="faud"><b>You're in the Audience${me.late?' because the game had already started':''}.</b> Follow along below. You can pick a spot when the host opens the lobby for the next game.</div>`:''):`<div class="faud fwaitrole">${f.s==='final'||f.s==='cfinal'?'<b>Game over.</b> You\'ll pick your spot for the next game when the host opens the lobby.':'<b>Hang tight.</b> The host is still setting up. You\'ll pick your spot as soon as the host opens the lobby.'}${me.role&&me.role!=='aud'?` For now you're down as <b>${esc(fullRole(me.role,me.lead,f))}</b>.`:''}</div>`):`${audNote}${lockNote}${roleChooser(RF,f,N,{cur:waiting?(nxt||'aud'):me.role,lead:waiting?me.nextLead:me.lead,next:waiting&&!!nxt,lk,pick:me.pick,anim:Date.now()-(me.pickAt||0)<500,court})}`;
+ const roles=pre?`<div class="faud"><b>The game hasn't started yet.</b> Pick a team to jump in.</div>${roleChooser(RF,f,N,{cur:'aud',lead:false,next:false,lk:false,pick:me.pick,anim:Date.now()-(me.pickAt||0)<500,court})}`:!inLobby?(live?(lk?lockNote:me.role==='aud'?`<div class="faud"><b>You're in the Audience${me.late?' because the game had already started':''}.</b> Follow along below. You can pick a spot when the host opens the lobby for the next game.</div>`:''):`<div class="faud fwaitrole">${f.s==='final'||f.s==='cfinal'?'<b>Game over.</b> You\'ll pick your spot for the next game when the host opens the lobby.':'<b>Hang tight.</b> The host is still setting up. You\'ll pick your spot as soon as the host opens the lobby.'}${me.role&&me.role!=='aud'?` For now you're down as <b>${esc(fullRole(me.role,me.lead,f))}</b>.`:''}</div>`):`${audNote}${lockNote}${roleChooser(RF,f,N,{cur:waiting?(nxt||'aud'):me.role,lead:waiting?me.nextLead:me.lead,next:waiting&&!!nxt,lk,pick:me.pick,anim:Date.now()-(me.pickAt||0)<500,court})}`;
  const CPf=courtPros(f),score=CPf?`<div class="fscore">${[CPf,other(CPf)].map(t=>`<span class="${t===CPf?'cp':'cd'}">${t===CPf?'Prosecution':'Defense'} <b>${fmt(+f.sc[t==='red'?0:1]||0)}</b></span>`).join('')}</div>`:`<div class="fscore"><span class="r">${nm('red')} <b>${fmt(+f.sc[0]||0)}</b></span><span class="b">${nm('blue')} <b>${fmt(+f.sc[1]||0)}</b></span></div>`;
  const myTeam=me.role==='red'||me.role==='blue'?me.role:null;
  const mates=myTeam?peers.filter(p=>!p.sameTab&&p.presence.role===myTeam).map(p=>esc(pstr(p.presence.nick,20)||'Someone')):[];
@@ -5600,7 +5612,7 @@ function trivFollowAll(f,me,head){if(!f||f.k!=='trivia')return null;const x=f.tv
  const myTeam=ids.includes(me.role)?me.role:null,live=['tdraft','tboard','tq','tmc','twg'].includes(f.s),mi=myTeam?ids.indexOf(myTeam):-1;
  const score=f.ts?`<div class="fscore">${ids.map((t,i)=>`<span style="background:${TCOL[t][1]};color:${TCOL[t][0]}">${nm(t)} <b>${fmt(+f.ts[i]||0)}</b></span>`).join('')}</div>`:'';
  const mates=myTeam?peers.filter(p=>!p.sameTab&&p.presence.role===myTeam).map(p=>esc(p.presence.host?'Host':pstr(p.presence.nick,20)||'Someone')):[];
- const who=myTeam?`<p class="small" style="margin:0;color:${col(myTeam)};font-weight:800">You're on ${nm(myTeam)}${mates.length?' with '+mates.join(', '):''}.</p>`:me.role==='judge'&&f.tm!=='mc'?`<p class="small" style="margin:0;font-weight:800">You're the judge.</p>`:live?`<div class="faud"><b>You're watching.</b> You can join a team when the host opens the lobby for the next game.</div>`:'';
+ const who=myTeam?`<p class="small" style="margin:0;color:${col(myTeam)};font-weight:800">You're on ${nm(myTeam)}${mates.length?' with '+mates.join(', '):''}.</p>`:me.role==='judge'&&f.tm!=='mc'?`<p class="small" style="margin:0;font-weight:800">You're the judge.</p>`:f.s==='tdraft'&&freeSeat(me.role)?`<div class="faud"><b>The game hasn't started yet.</b> Pick a team to jump in.</div><div class="tpick">${[...ids.map(t=>[t,nm(t),`style="--tc:${col(t)}"`]),...(f.tm!=='mc'&&!judgeTakenBy()?[['judge','Judge','class="tjudge"']]:[])].map(([k,l,a])=>`<button type="button" data-tpact="trole" data-v="${k}" ${a}><b>${l}</b><span>${k==='judge'?'Nobody yet':esc(peers.filter(p=>!p.sameTab&&p.presence.role===k).map(p=>p.presence.host?'Host':pstr(p.presence.nick,20)||'Someone').join(', ')||'Nobody yet')}</span></button>`).join('')}</div>`:live?`<div class="faud"><b>You're watching.</b> You can join a team when the host opens the lobby for the next game.</div>`:'';
  let body='';
  if(f.s==='tmodes'||f.s==='tsetup')body=`<h2 class="ftitle">The host is setting up a trivia game</h2><p class="muted">You'll pick your team in the lobby.</p>`;
  else if(f.s==='tlobby'){const all=[...peers.filter(p=>!p.sameTab).map(p=>[pstr(p.presence.role,10),p.presence.host?'Host':pstr(p.presence.nick,20)||'Someone']),[me.role,me.nick+' (you)']];
@@ -5638,7 +5650,7 @@ function trivFollowAll(f,me,head){if(!f||f.k!=='trivia')return null;const x=f.tv
  return head+`<div class="wrap fbody">${score}${who}${body}</div>`}
 /* phone taps */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tpact]');if(!b||!party||party.host||!FS)return;const a=b.dataset.tpact;
- if(a==='trole'){const v=b.dataset.v;if(FS.s!=='tlobby'){toast('Pick your team once the host opens the lobby');return}if(v==='judge'&&party.role!=='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');return}
+ if(a==='trole'){const v=b.dataset.v;if(FS.s!=='tlobby'&&!(FS.s==='tdraft'&&freeSeat(party.role)&&v!=='aud')){toast('Pick your team once the host opens the lobby');return}if(v==='judge'&&party.role!=='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');return}
   party.role=v;party.lead=false;party.next=null;party.late=false;PR&&PR.presence({role:v,lead:false}).catch(()=>{});toast(v==='aud'?'You\'re watching':v==='judge'?'You\'re the judge':'You joined '+tName(v,FS));render();return}
  const x=FS.tv;if(!x)return;const ev={id:Math.random().toString(36).slice(2,9),at:Date.now(),q:x.id,t:party.role};
  if(a==='twbq'){const el=document.getElementById('tpbet'),m=+b.dataset.m||0;if(el)el.value=b.dataset.v==='all'?m:b.dataset.v==='half'?Math.floor(m/2):0;return}
