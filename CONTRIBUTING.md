@@ -93,7 +93,7 @@ That's the difficulty (1 to 5, used for the 100 to 500 rows in Jeopardy), the qu
 - **Facts must be checkable and not change.** No "current" records, this season's stats, or anything a new game or season could change.
 - **One clearly right answer**, and wrong answers that sound plausible but are clearly wrong.
 - Keep at least 2 questions per difficulty in each category so Jeopardy boards vary between games.
-- Every category needs **at least 45 questions** (Zuhair, Dec 17). There are 11 categories now, including History and Geography.
+- Every category needs **at least 45 questions** (Zuhair, Dec 17). There are 14 categories now, including History, Geography, Music, Internet and Cars. Movies is called "Movies & TV" and has TV questions too.
 
 ## Adding or changing Courtroom cases
 
