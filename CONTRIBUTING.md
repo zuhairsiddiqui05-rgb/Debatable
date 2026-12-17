@@ -103,6 +103,10 @@ These were decided by Zuhair. Check before changing them:
 - Courtroom setup has "Who decides?": Judge only, Jury only, or Judge and jury. With Jury only there's no judge seat, jurors vote on every objection, and the jury's verdict is final.
 - Every objection shows a 10 second OBJECTION! popup on all screens. The judge rules (Sustain the Objection / Overrule the Objection), or the jurors vote. If time runs out with no ruling, the objection is sustained; a jury goes by the votes cast, and a tie or no votes means sustained.
 - Leaving the party (closing the tab or tapping Leave) frees your role right away. A refresh rejoins with the same role.
+- Every team has one leader: Red Chief, Blue Captain, Lead Prosecutor, Lead Defense, Lead Juror. Everyone else is an agent (Red Agent, Blue Agent, Prosecutor, Defense Attorney, Juror). There's no lead judge. Players pick a team first, then leader or agent.
+- Leaders give the opening speeches. After that, anyone on a team can interrupt or object from their phone, and whoever interrupts takes the floor.
+- The judge runs the clock from their phone (Start/Pause, +30s, Next phase). The host's screen keeps those buttons as a backup, except +30s, which only the judge has. With no judge, the Lead Juror can add 30 seconds.
+- The Lead Juror's vote breaks jury ties, on objections and on the verdict.
 - The public site has a human judge only. There's no AI judge or mic there, and it should stay free with no accounts.
 - Keep the look light and clean.
 
