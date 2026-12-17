@@ -457,7 +457,7 @@ function vLobby(){const ct=S.lobbyK==='court',tv=S.lobbyK==='trivia',me=hostRole
   ${tile(Rt,ct?'ldef':'lblue',ct?'Shows the defendant is not guilty':'')}
   ${jury?tile('jury','ljury',judge?'Votes guilty or not guilty':'Votes on objections and the verdict'):''}
  </div>
- <div class="row" style="margin:22px 0 48px"><button class="pri go" data-${tv?'tact':'act'}="${ct?'cgo':tv?'tgo':'dgo'}" type="button">Start the game</button><button data-act="goto" data-v="${ct?'csetup':tv?'tsetup':'setup'}" type="button">Back to settings</button></div></div>`}
+ <div class="row" style="margin:22px 0 48px"><button class="pri go" data-${tv?'tact':'act'}="${ct?'cgo':tv?'tgo':'dgo'}" type="button">Start the game</button><button data-act="rteams" type="button" title="Shuffle everyone except the judge${jury?' and the jury':''} onto the teams">🎲 Random teams</button><button data-act="goto" data-v="${ct?'csetup':tv?'tsetup':'setup'}" type="button">Back to settings</button></div></div>`}
 
 /* ---------- timer ---------- */
 function paint(){const d=timer();if(!d)return;const c=$('#clock');if(!c)return;const p=curPh();
@@ -621,6 +621,7 @@ document.addEventListener('click',e=>{
  case'again':startDebate();break;
  case'cgo':startCourt();break;
  case'ljoin':joinSpot(v,b.dataset.l==='1');break;
+ case'rteams':randomTeams(S.screen==='tlobby'?TT.slice(0,TC().n):['red','blue']);break;
  case'lpick':S.lpick=S.lpick===v?null:v;S.lpickAt=Date.now();render();break;
  case'lqr':lobbyQR();break;
  case'pcat':S.pick.cat=v;S.pick.sel=null;S.pick.list=pickList();render();break;
