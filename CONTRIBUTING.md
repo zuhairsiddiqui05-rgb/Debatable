@@ -27,6 +27,8 @@ You only need Python 3 to build. There's no npm, no install step, and no server.
 | `src/vendor/` | Libraries copied in so the site works offline: a QR code maker and MQTT.js |
 | `src/build.py` | Glues everything into `index.html` |
 | `topics/topic-bank.js` | Every debate topic, grouped by category |
+| `topics/trivia-bank.js` | Every trivia question, grouped by category |
+| `src/trivia.js`, `src/trivia.css` | The Trivia game: Jeopardy (buzz in / take turns) and Multiple Choice |
 | `preview/` | Review screenshots |
 
 Useful spots in `src/app.js`:
@@ -77,6 +79,20 @@ These are Zuhair's rules. Please follow them:
 - Mix in some deeper, bigger-picture questions too (for example "Did Sasuke deserve to be forgiven?"), not only "who's better".
 - Topics already in the bank have been reviewed and approved, so don't rewrite them without asking.
 
+## Adding or changing trivia questions
+
+Questions live in `topics/trivia-bank.js`:
+
+```js
+Q(3,"How many NBA championships did Kobe Bryant win?","5",["4","6","3"]),
+```
+
+That's the difficulty (1 to 5, used for the 100 to 500 rows in Jeopardy), the question, the right answer, then three wrong answers (used in Multiple Choice). Rules:
+
+- **Facts must be checkable and not change.** No "current" records, this season's stats, or anything a new game or season could change.
+- **One clearly right answer**, and wrong answers that sound plausible but are clearly wrong.
+- Keep at least 2 questions per difficulty in each category so Jeopardy boards vary between games.
+
 ## Adding or changing Courtroom cases
 
 Cases live in `src/cases.js`. Each case has a crime type (`homicide`, `robbery` or `laundering`), a title, a charge, a defendant, the story, evidence, witnesses, and the truth that's revealed after the verdict. Copy an existing case as a template.
@@ -110,6 +126,13 @@ These were decided by Zuhair. Check before changing them:
 - Before the open round (debates) and Making your case (Courtroom), each team gets a 15 second vote on who starts. Players can tap Not Me to leave the vote. A tie, or no votes, is a random pick. A team with one player skips the vote.
 - The public site has a human judge only. There's no AI judge or mic there, and it should stay free with no accounts.
 - Keep the look light and clean.
+
+### Trivia rules (Zuhair, Dec 17)
+
+- Three Trivia modes: Jeopardy: Buzz in, Jeopardy: Take turns, and Multiple Choice.
+- Jeopardy is a classic grid: 3 to 6 categories, 100 to 500. Buzz in: anyone can buzz (phone or host screen), right adds the points, wrong subtracts them and the other team can steal; whoever gets it right picks next. Take turns: the picking team answers, a miss lets the other team steal, no minus points, picks alternate.
+- The judge (or host) marks Jeopardy answers. The judge's phone shows the answer.
+- Multiple Choice takes turns: 100 for a right answer, a miss or time running out lets the other team steal for 50 from the choices left. The Red Chief / Blue Captain locks in from their phone (anyone on the team if there's no leader), or the host taps it.
 
 ## Ideas and open questions
 
