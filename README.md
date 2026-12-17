@@ -6,7 +6,7 @@ Debate anything. Fight for sides you wouldn't.
 
 Debatable is a party game you run on one big screen (a laptop or TV), with players following along on their phones. It has two halves:
 
-- **Gamemodes**: Red team vs Blue team debates on any topic, from basketball to politics to anime.
+- **Debate**: Red team vs Blue team debates on any topic, from basketball to politics to anime.
 - **Courtroom**: a mock trial where a Prosecution and a Defense argue a made-up criminal case, then everyone finds out what really happened.
 
 Speeches are spoken out loud, not typed. A person plays the judge and gives the points.
@@ -15,12 +15,12 @@ New here and want to work on it? Read [CONTRIBUTING.md](CONTRIBUTING.md). It cov
 
 ## How a night of play works
 
-1. The host opens the site on the big screen and picks Gamemodes or Courtroom.
+1. The host opens the site on the big screen and picks Debate or Courtroom.
 2. They choose a mode and settings, then reach the **lobby**.
 3. Players scan the QR code or type the 4-letter party code on their phones. No account is needed. Everyone starts in the **Audience**, then taps a tile to pick a role (Red, Blue, Judge, or Prosecution, Defense, Judge, Jury in Courtroom).
 4. Once the game starts, roles are locked until it ends.
 
-## Debate modes (Gamemodes)
+## Debate modes
 
 Each debate goes like this:
 
@@ -30,15 +30,14 @@ Each debate goes like this:
 | Opening speech, each team | 1 minute each |
 | Open round, both teams talk freely | 5 minutes |
 
-Each team picks one speaker for the debate, whatever they actually believe. During the open round, each team gets **2 interruptions**. The Interrupt button is faded for the team that already has the floor.
+Each team's leader (Red Chief, Blue Captain) gives the opening, whatever they actually believe. Leaders take turns, so nobody leads two rounds in a row. During the open round, each team gets **2 interruptions**. The Interrupt button is faded for the team that already has the floor.
 
 **Scoring:** the judge splits **5 points** between the two teams after each debate (for example 3 to 2, or 5 to 0). The judge can give points from their phone with plus and minus buttons, then Lock in.
 
-The three modes:
+The two modes:
 
-- **Jeopardy**: a board of categories (up to 6). Teams take turns picking tiles, and the winner of each debate banks the tile's points.
 - **Single topic**: best of three debates. If a team leads after two, they win. A tie means a third debate. Topics come from the bank, a shuffle, or the host types their own.
-- **Pick for your opponent**: each team picks a topic and side for the other team. Also best of three, and a coin flip decides who picks the tiebreaker.
+- **Pick for your opponent**: each team picks a topic and side for the other team. Also best of three. If it's tied after two, a coin flip decides which of the first two topics you debate again. A setup option, "Both teams pick new topics", has each team pick a new topic for the other instead, and the coin decides between those.
 
 Topic categories include Basketball, Football, UFC, Politics, Food, Popular Video Games, Anime and Superheroes. Anime, Video Games and Superheroes have **subsections** (like Naruto, One Piece, GTA, Halo, Batman, The Boys). Pick "All" or choose the ones you want.
 
