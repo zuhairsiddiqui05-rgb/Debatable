@@ -4328,7 +4328,7 @@ function vLobby(){const ct=S.lobbyK==='court',tv=S.lobbyK==='trivia',me=hostRole
   ${tile(Rt,ct?'ldef':'lblue',ct?'Shows the defendant is not guilty':'')}
   ${jury?tile('jury','ljury',judge?'Votes guilty or not guilty':'Votes on objections and the verdict'):''}
  </div>
- <div class="row" style="margin:22px 0 48px"><button class="pri go" data-${tv?'tact':'act'}="${ct?'cgo':tv?'tgo':'dgo'}" type="button">Start the game</button><button data-act="goto" data-v="${ct?'csetup':tv?'tsetup':'setup'}" type="button">Back to settings</button></div></div>`}
+ <div class="row" style="margin:22px 0 48px"><button class="pri go" data-${tv?'tact':'act'}="${ct?'cgo':tv?'tgo':'dgo'}" type="button">Start the game</button><button data-act="rteams" type="button" title="Shuffle everyone except the judge${jury?' and the jury':''} onto the teams">🎲 Random teams</button><button data-act="goto" data-v="${ct?'csetup':tv?'tsetup':'setup'}" type="button">Back to settings</button></div></div>`}
 
 /* ---------- timer ---------- */
 function paint(){const d=timer();if(!d)return;const c=$('#clock');if(!c)return;const p=curPh();
@@ -4498,7 +4498,23 @@ function leadId(t){if(!party||!party.host)return null;const r=(t==='red'||t==='b
 function rotateLeads(){if(!party||!party.host)return;const rot={...(S.lrot||{})},hist=S.lhist||(S.lhist={}),msg=[];
  ['red','blue'].forEach(t=>{const cur=leadId(t),ids=teamIds(t);if(!cur||ids.length<2)return;let h=(hist[t]||[]).filter(x=>ids.includes(x));if(!h.includes(cur))h.push(cur);let nx=ids.find(x=>!h.includes(x));if(!nx){h=[cur];nx=ids.find(x=>x!==cur)}h.push(nx);hist[t]=h;rot[t]=nx;msg.push(leadName(t,hostF())+': '+nickOf(nx))});
  S.lrot=rot;if(msg.length)setTimeout(()=>toast('New leaders this round. '+msg.join(' · ')),400)}
-function pickedLead(t){const c=[];if(party.role===t&&party.lead)c.push('host');others().forEach(p=>{if(p.presence.role===t&&p.presence.lead)c.push(p.peer)});return seatHolder('l'+t,c)}
+function pickedLead(t){const c=[],rt=rtLive(),no=id=>rt&&rt.a[id]&&!rt.a[id][1];if(party.role===t&&party.lead)c.push('host');others().forEach(p=>{if(p.presence.role===t&&p.presence.lead&&!no(p.peer))c.push(p.peer)});return seatHolder('l'+t,c)}
+/* ---------- random teams (Zuhair, Dec 17): the host shuffles everyone except the judge and the jury onto the teams, as evenly as
+   it can. The host only joins in if it's already on a team. Phones take their new spot from the host's next update.
+   In debates and court the first one dealt onto each team leads it. ---------- */
+const RT_MS=10000;
+const rtLive=()=>typeof S!=='undefined'&&S&&S.rt&&Date.now()-S.rt.at<RT_MS&&(S.screen==='lobby'||S.screen==='tlobby')?S.rt:null;
+function randomTeams(teams){
+ if(!party||!party.host){toast('Random teams needs players on phones. Tap the QR button to open a party.');return}
+ const pool=[...(teams.includes(party.role)?['host']:[]),...others().filter(p=>p.presence.role!=='judge'&&p.presence.role!=='jury').map(p=>p.peer)];
+ if(pool.length<2){toast('Random teams needs at least 2 players');return}
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const T=[...teams];for(let i=T.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[T[i],T[j]]=[T[j],T[i]]}   // who gets the odd player out is random too
+ const a={},led={};pool.forEach((id,i)=>{const t=T[i%T.length],L=hasLead(t)&&!led[t];if(L)led[t]=1;a[id]=[t,L?1:0]});
+ if(party.jt){delete party.jt.lred;delete party.jt.lblue}
+ S.rt={id:Date.now().toString(36),at:Date.now(),a};
+ if(a.host){party.role=a.host[0];party.lead=!!a.host[1];PR&&PR.presence({role:party.role,lead:party.lead}).catch(()=>{});updPartyBtn()}
+ toast('Teams shuffled');render();pub()}
 const nickOf=id=>{if(id==='host')return'The host';const p=others().find(x=>x.peer===id);return p?pstr(p.presence.nick,20)||'Someone':''};
 /* who leads a team, as a name for the big screen ('' if nobody) */
 function leadNick(t){if(!party)return S.hrole===t&&S.hlead?'The host':'';const id=leadId(t);return id?nickOf(id):''}
@@ -4518,7 +4534,7 @@ const others=()=>peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence.host
 const peerSig=ps=>JSON.stringify(ps.map(p=>[p.peer,!!p.sameTab,p.presence]));
 const pstr=(v,n=30)=>typeof v==='string'?v.slice(0,n):'';
 
-function pubState(){const jd=party&&party.host?judgeId():null,jp=jd&&jd!=='host'?others().find(x=>x.peer===jd):null;const st={fj:S.fj||null,sv:S.sv&&(S.screen==='debate'||S.screen==='trial')?svView():null,cb:party&&party.host?clockBoss():null,ld:(()=>{if(!party||!party.host)return null;const o={};['red','blue','jury'].forEach(t=>{const id=leadId(t);if(id)o[t]=[id,nickOf(id)]});return o})(),fb:S.debate&&S.debate.floorBy||'',jd,jn:jd==='host'?'The host':jp?pstr(jp.presence.nick,20):'',s:S.screen,n:[name('red'),name('blue')],sc:[S.score.red,S.score.blue],m:S.cfg.mode,k:kindOf(S.screen),cap:capNow(),r:S.round};
+function pubState(){const jd=party&&party.host?judgeId():null,jp=jd&&jd!=='host'?others().find(x=>x.peer===jd):null;const rt=party&&party.host?rtLive():null;const st={...(rt?{rt:{id:rt.id,a:rt.a}}:{}),fj:S.fj||null,sv:S.sv&&(S.screen==='debate'||S.screen==='trial')?svView():null,cb:party&&party.host?clockBoss():null,ld:(()=>{if(!party||!party.host)return null;const o={};['red','blue','jury'].forEach(t=>{const id=leadId(t);if(id)o[t]=[id,nickOf(id)]});return o})(),fb:S.debate&&S.debate.floorBy||'',jd,jn:jd==='host'?'The host':jp?pstr(jp.presence.nick,20):'',s:S.screen,n:[name('red'),name('blue')],sc:[S.score.red,S.score.blue],m:S.cfg.mode,k:kindOf(S.screen),cap:capNow(),r:S.round};
  if(S.screen==='pick')st.pk=S.cfg.mode==='pick'?picker():null;
  if(S.screen==='pick'&&p3Ready()){const P=S.p3;st.cf={re:P.re?1:0,q:[P.red.topic.q,P.blue.topic.q],w:P.flip&&!flipSpin()?P.flip:null,sp:flipSpin(),wh:spinPub(P.sp)}}
  const d=S.debate;if(d&&(S.screen==='debate'||S.screen==='verdict')){const p=phases(d)[d.ph],left=d.run?Math.max(0,(d.endAt-Date.now())/1000):d.left;
@@ -4564,9 +4580,12 @@ async function joinParty(reuse){const code=pm.code.trim().toLowerCase().replace(
  PR.presence(party.role?{nick,role:party.role,lead:party.lead}:{nick}).catch(()=>{});if(reuse)toast('Back in party '+code.toUpperCase());
  room.on('state',m=>{if(PR!==room||!party||!m||!m.data||typeof m.data!=='object')return;const prev=FS;FS=m.data;phoneCues(prev,FS);
   if(prev&&LIVE.includes(prev.s)&&LIVE.includes(FS.s)&&(party.role==='red'||party.role==='blue')){const a=myLead(party,prev),b=myLead(party,FS);if(a!==b)toast(b?`You're ${leadName(party.role,FS)} this round`:`You're ${agentName(party.role,FS)} this round. Leaders take turns.`)}if(prev&&prev.s!=='verdict'&&FS.s==='verdict'&&party.jp)party.jp=null;
+  let rtNow=false;if(FS.rt&&typeof FS.rt==='object'&&FS.rt.id!==party.rtSeen){party.rtSeen=FS.rt.id;const x=FS.rt.a&&FS.rt.a[myPeer()];
+   if(Array.isArray(x)&&ROLE_IDS.includes(x[0])){rtNow=true;party.role=x[0];party.lead=!!x[1]&&hasLead(x[0]);party.next=null;party.late=false;party.pick=hasLead(x[0])?x[0]:null;PR.presence({role:party.role,lead:party.lead}).catch(()=>{});
+    try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}toast('Random teams: you\'re '+(TT.includes(x[0])?'on '+tName(x[0],FS):fullRole(x[0],party.lead,FS)))}}
   if(!party.role){party.role='aud';party.late=LIVE.includes(FS.s)&&!preGame(FS.s,FS.r);PR.presence({role:'aud'}).catch(()=>{})}
   else if(party.role==='aud'&&party.next&&FS.s==='lobby'){const P=courtPros(FS)||'red';party.role=party.next==='pros'?P:party.next==='def'?other(P):party.next;party.lead=!!party.nextLead&&hasLead(party.role);party.next=null;party.late=false;PR.presence({role:party.role,lead:party.lead}).catch(()=>{})}
-  if(party.lead&&leadTakenBy(party.role)){toast(leadTakenBy(party.role)+' is already '+leadName(party.role,FS));party.lead=false;PR.presence({lead:false}).catch(()=>{})}
+  if(party.lead&&!rtNow&&leadTakenBy(party.role)){toast(leadTakenBy(party.role)+' is already '+leadName(party.role,FS));party.lead=false;PR.presence({lead:false}).catch(()=>{})}
   if(FS.fj&&FS.fj===myPeer()&&party.role==='jury'){party.role='judge';party.lead=false;PR.presence({role:'judge',lead:false}).catch(()=>{});toast("You're the only juror and there's no judge, so you're the judge now")}
   if(party.role==='judge'&&judgeTakenBy()){toast(judgeTakenBy()+' is already the judge');party.role='aud';PR.presence({role:'aud'}).catch(()=>{})}
   else if(party.role&&party.role!=='aud'&&rolesOk(FS)&&!rolesOk(FS).includes(party.role)){const was=party.role;party.role='aud';party.lead=false;party.pick=null;PR.presence({role:'aud',lead:false}).catch(()=>{});toast(FS.k==='court'&&was==='judge'&&FS.dc==='jury'?'This court has no judge, so you moved to the Audience':'This game has different teams, so pick your spot again')}
@@ -5460,7 +5479,7 @@ function vTlobby(){const c=TC(),me=hostRole(),jt=judgeTakenBy(),judge=c.mode!=='
   ${judge?tile('judge','Marks answers right or wrong','','ljudge'):''}
   ${TT.slice(0,c.n).map(t=>tile(t,tMode()==='jbuzz'?'Anyone on the team can buzz in from their phone':'Anyone on the team can answer',`background:${TCOL[t][0]}`,'')).join('')}
  </div>
- <div class="row" style="margin:22px 0 48px"><button class="pri go" data-tact="tgo" type="button" ${tBlock()?'disabled':''}>Start the game</button>${tBlock()?`<span class="muted small" style="align-self:center">${tBlock()}</span>`:''}${tNoPhones()?'<button class="ghost" data-tact="tbz" data-v="0" type="button">Turn buzzing off</button>':''}<button data-act="goto" data-v="tsetup" type="button">Back to settings</button></div></div>`}
+ <div class="row" style="margin:22px 0 48px"><button class="pri go" data-tact="tgo" type="button" ${tBlock()?'disabled':''}>Start the game</button><button data-act="rteams" type="button" title="Shuffle everyone except the judge onto the teams">🎲 Random teams</button>${tBlock()?`<span class="muted small" style="align-self:center">${tBlock()}</span>`:''}${tNoPhones()?'<button class="ghost" data-tact="tbz" data-v="0" type="button">Turn buzzing off</button>':''}<button data-act="goto" data-v="tsetup" type="button">Back to settings</button></div></div>`}
 function tRank(sc,ids){const top=Math.max(...ids.map(t=>sc[t]||0)),w=ids.filter(t=>(sc[t]||0)===top);return{top,w}}
 function vTfinal(){const g=S.tg,ids=tIds(),{w}=tRank(g.sc,ids),order=[...ids].sort((a,b)=>(g.sc[b]||0)-(g.sc[a]||0));return`<div class="wrap" style="padding-block:10px 48px">
  <div class="crown" style="color:${w.length===1?TCOL[w[0]][0]:'var(--ink)'}">${w.length===1?esc(tName(w[0]))+' wins':w.length===ids.length?'It\'s a tie':w.map(t=>esc(tName(t))).join(' and ')+' tie for first'}</div>
@@ -5702,6 +5721,7 @@ document.addEventListener('click',e=>{
  case'again':startDebate();break;
  case'cgo':startCourt();break;
  case'ljoin':joinSpot(v,b.dataset.l==='1');break;
+ case'rteams':randomTeams(S.screen==='tlobby'?TT.slice(0,TC().n):['red','blue']);break;
  case'lpick':S.lpick=S.lpick===v?null:v;S.lpickAt=Date.now();render();break;
  case'lqr':lobbyQR();break;
  case'pcat':S.pick.cat=v;S.pick.sel=null;S.pick.list=pickList();render();break;
