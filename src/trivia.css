@@ -69,3 +69,4 @@ button.tj-tile:hover:not(:disabled){background:#2b3c99;transform:translateY(-2px
 .tpick .tjudge{background:var(--judge,#1b1b1b)}.tpick .taud{background:#fff;color:var(--ink);border-color:var(--line)}
 @media(max-width:700px){.tteams,.tl-grid,.tfinal{grid-template-columns:1fr}.tj-buzz{grid-template-columns:1fr}}
 .tj-buzz button{display:grid;place-content:center;gap:2px;line-height:1.15}.tj-buzz button small{font-size:13px;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
+.tnob{border:1.5px solid #d8dce6;border-radius:12px;padding:12px 22px;background:#fff;font:inherit;font-weight:800;color:inherit;cursor:pointer}

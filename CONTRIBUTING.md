@@ -136,8 +136,9 @@ These were decided by Zuhair. Check before changing them:
 - Three Trivia modes: Jeopardy: Buzz in, Jeopardy: Take turns, and Multiple Choice.
 - Trivia has **no Red/Blue and no leaders**. It's 2 or 3 teams, and players name their teams anything on the setup screen.
 - Jeopardy is a classic grid: 3 to 6 categories, 100 to 500. Buzz in: anyone can buzz (phone or host screen), right adds the points, wrong subtracts them and the other teams can still buzz; whoever gets it right picks next. Take turns: the picking team answers, a miss passes the steal to the next team, no minus points, picks rotate.
-- The judge (or host) marks Jeopardy answers. The judge's phone shows the answer.
-- Multiple Choice takes turns: 100 for a right answer, a miss or time running out lets the next team steal for 50 from the choices left. Anyone on the team can lock in from their phone, or the host taps it. 12, 18 or 24 questions.
+- **Only the judge marks Jeopardy answers**, never the host. In a party, Jeopardy can't start until someone takes the Judge spot (the host can take it). Multiple Choice checks answers itself.
+- **The host screen doesn't play for teams** (Zuhair, Dec 17). In a party, buzzing, locking in, interrupting and objecting happen on team phones. The host screen only shows those buttons for a team the host joined. With no party (one screen), they stay on the host screen.
+- Multiple Choice takes turns: 100 for a right answer, a miss or time running out lets the next team steal for 50 from the choices left. Anyone on the team can lock in from their phone. 12, 18 or 24 questions.
 
 ## Ideas and open questions
 
