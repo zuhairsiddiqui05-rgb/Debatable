@@ -40,7 +40,7 @@ function setLook(k){look=k;document.documentElement.dataset.look=k;const sel=$('
 const saveCfg=()=>{try{localStorage.setItem('dt-cfg4',JSON.stringify({cfg:S.cfg,cc:S.cc}))}catch(e){}};
 /* ---------- keep the game through a refresh (per tab, so a second tab starts fresh) ---------- */
 const GAME_KEY='dt-game',PARTY_KEY='dt-party',KEEP_MS=6*3600e3;
-const SETUPS=['home','modes','cats','subs','setup','ctype','csetup'];
+const SETUPS=['home','modes','cats','subs','setup','ctype','csetup','tmodes','tsetup'];
 const revive=s=>{if(s&&s.cc)normCC(s.cc);if(s&&s.trial&&s.trial.cs)s.trial.cs=CASES.find(c=>c.title===s.trial.cs.title)||s.trial.cs;return s};
 function saveGame(){if(!S||(party&&!party.host))return;try{if(SETUPS.includes(S.screen))sessionStorage.removeItem(GAME_KEY);else{const x=timer();if(x&&x.run)x.left=Math.max(0,(x.endAt-Date.now())/1000);sessionStorage.setItem(GAME_KEY,JSON.stringify({at:Date.now(),s:S}))}}catch(e){}}
 function loadGame(){try{const o=JSON.parse(sessionStorage.getItem(GAME_KEY)||'null');if(o&&o.s&&o.s.screen&&o.s.cc&&Date.now()-o.at<KEEP_MS)return revive(o.s)}catch(e){}return null}
@@ -112,12 +112,12 @@ let lastScreen='';
 function render(){
  if(party&&!party.host){$('#pills').hidden=true;$('#newg').hidden=true;$('#app').innerHTML=`<div>${vFollow()}</div>`;lastScreen='follow';saveParty();wakeSync();return}
  const a=$('#app'),home=S.screen==='home';
- const game=!['home','modes','cats','subs','setup','ctype','csetup','lobby'].includes(S.screen);
+ const game=!['home','modes','cats','subs','setup','ctype','csetup','lobby','tmodes','tsetup'].includes(S.screen);
  $('#pills').hidden=!game;$('#newg').hidden=home;
  {const ct=kindOf(S.screen)==='court',pr=S.pros;$('#nr0').textContent=ct?(pr==='red'?'Prosecution':'Defense'):name('red');$('#nb0').textContent=ct?(pr==='blue'?'Prosecution':'Defense'):name('blue');
   const pr0=$('#pills [data-g=score-red]'),pb0=$('#pills [data-g=score-blue]');if(pr0&&pb0){pr0.classList.toggle('cp',ct&&pr==='red');pr0.classList.toggle('cd',ct&&pr!=='red');pb0.classList.toggle('cp',ct&&pr==='blue');pb0.classList.toggle('cd',ct&&pr!=='blue');pr0.style.order=ct&&pr!=='red'?2:'';pb0.style.order=ct&&pr==='blue'?0:''}}
  $('#sr').textContent=fmt(S.score.red);$('#sb').textContent=fmt(S.score.blue);
- const html=({home:vHome,modes:vModes,cats:vCats,subs:vSubs,setup:vSetup,board:vBoard,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal,cfinal:vCfinal,lobby:vLobby})[S.screen]();
+ const html=({home:vHome,modes:vModes,cats:vCats,subs:vSubs,setup:vSetup,board:vBoard,pick:vPick,debate:vDebate,verdict:vVerdict,final:vFinal,ctype:vCtype,csetup:vCsetup,trial:vTrial,cverdict:vCverdict,creveal:vCreveal,cfinal:vCfinal,lobby:vLobby,...TVIEWS})[S.screen]();
  const fresh=S.screen!==lastScreen;
  const ub=undoBar();a.innerHTML=fresh?`<div class="screen">${ub}${html}</div>`:`<div>${ub}${html}</div>`;
  if(S.screen==='debate'||S.screen==='trial')paint();
@@ -137,6 +137,7 @@ const PODIUMS=`<svg viewBox="0 0 240 150" aria-hidden="true"><rect x="20" y="60"
 function vHome(){return`<div class="landing" id="land">
  <button class="panel l" data-act="land" data-v="l" type="button"><div><h1>Gamemodes</h1><p style="margin-top:12px">Red vs blue debates on sports, politics, anime, food and more.</p></div>${PODIUMS}<ul><li>Jeopardy</li><li>Single topic</li><li>Pick for your opponent</li></ul><span class="cta">Play →</span></button>
  <button class="panel r" data-act="land" data-v="r" type="button"><div><h1>Courtroom</h1><p style="margin-top:12px">Prosecution vs defense. Argue a crime case with real evidence, then find out what really happened.</p></div>${GAVEL}<ul><li>Homicides</li><li>Robberies</li><li>Money Laundering</li></ul><span class="cta">Enter court →</span></button>
+ ${trivHomePanel()}
 </div>`}
 
 function vModes(){return`<div class="wrap">${back('home','Home')}<div class="lead"><h2>Choose a game mode</h2></div>
@@ -407,23 +408,23 @@ function joinSpot(v,L){L=!!L&&hasLead(v);const lab=hasLead(v)?fullRole(v,L,lobby
 function lobbyQR(){pm.open=true;pm.err='';if(party&&party.host){renderParty();return}createParty()}
 const lobbyF=()=>({k:S.lobbyK,pr:S.pros,cj:!!S.cc.jury,dc:S.cc.dec,n:[name('red'),name('blue')]});
 const lobbyLabel=k=>{const ct=S.lobbyK==='court';if(k==='judge')return'Judge';if(k==='jury')return'Jury';if(k==='aud')return'Audience';return ct?(k===S.pros?'Prosecution':'Defense'):name(k)};
-function vLobby(){const ct=S.lobbyK==='court',me=hostRole(),L=ct?S.pros:'red',Rt=other(L),jury=ct&&S.cc.jury,judge=!ct||hasJudge(),jt=judgeTakenBy();
+function vLobby(){const ct=S.lobbyK==='court',tv=S.lobbyK==='trivia',me=hostRole(),L=ct?S.pros:'red',Rt=other(L),jury=ct&&S.cc.jury,judge=tv?TC().mode!=='mc':!ct||hasJudge(),jt=judgeTakenBy();
  const lf=lobbyF(),ml=hostLead();
  const tile=(k,cls,sub)=>{const r=roster(k),on=me===k,team=hasLead(k),open=team&&S.lpick===k,lt=team?leadTakenBy(k):null,anim=Date.now()-(S.lpickAt||0)<500;
   return`<div class="ltile ${cls}${open?' open':''}"><button type="button" class="lhead" data-act="${team?'lpick':'ljoin'}" data-v="${k}" aria-pressed="${on}"${team?` aria-expanded="${open}"`:''}><span class="lname">${esc(team?teamLabel(k,lf,lf.n):lobbyLabel(k))}</span><span class="lsub">${sub}</span><span class="lchips">${r.length?r.map(n=>`<span>${esc(n)}</span>`).join(''):'<i>Nobody yet</i>'}</span><span class="ljoin">${on?`You're here${team?' as '+esc(fullRole(k,ml,lf)):''} ✓`:k==='judge'&&jt?'Taken':team?(open?'Pick your spot':'Tap to choose'):'Tap to join'}</span></button>
-  ${open?`<div class="lsubs${anim?' anim':''}"><button type="button" data-act="ljoin" data-v="${k}" data-l="1" aria-pressed="${on&&ml}" ${lt?'disabled':''}><b>${leadName(k,lf)}${on&&ml?' ✓':''}</b><span>${lt?'Taken by '+esc(lt):k==='jury'?'Speaks for the jury':'Gives the opening'}</span></button><button type="button" data-act="ljoin" data-v="${k}" data-l="0" aria-pressed="${on&&!ml}"><b>${agentName(k,lf)}${on&&!ml?' ✓':''}</b><span>${k==='jury'?'Votes with the jury':ct?'Can object':'Can interrupt'}</span></button></div>`:''}</div>`};
+  ${open?`<div class="lsubs${anim?' anim':''}"><button type="button" data-act="ljoin" data-v="${k}" data-l="1" aria-pressed="${on&&ml}" ${lt?'disabled':''}><b>${leadName(k,lf)}${on&&ml?' ✓':''}</b><span>${lt?'Taken by '+esc(lt):tLobbyLead(k)}</span></button><button type="button" data-act="ljoin" data-v="${k}" data-l="0" aria-pressed="${on&&!ml}"><b>${agentName(k,lf)}${on&&!ml?' ✓':''}</b><span>${tLobbyAgent(k,ct)}</span></button></div>`:''}</div>`};
  const aud=[...roster('aud'),...(jury?[]:roster('jury'))];
  return`<div class="wrap lobby">
  <div class="ltop"><div class="audbub"><button type="button" class="audname" data-act="ljoin" data-v="aud" aria-pressed="${me==='aud'}" title="${esc(aud.join(', ')||'Nobody in the Audience')}">Audience <b>${aud.length}</b></button><button type="button" class="qrbtn" data-act="lqr" aria-label="Show the QR code to join" title="Show the QR code to join"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm2 2h2v2h-2v-2zm-6 4h2v2h-2v-2zm4 0h4v2h-4v-2zm-2-2h2v2h-2v-2z"/></svg></button></div>
  ${party?`<span class="muted small">Party code <b>${party.code.toUpperCase()}</b></span>`:''}</div>
- <div class="lead" style="padding-top:6px"><h2>${ct?'Courtroom lobby':esc(MODES[S.cfg.mode][0])+' lobby'}</h2><p>Tap a spot to join it. Everyone who joins with the QR code starts in the Audience and picks their own spot.</p></div>
+ <div class="lead" style="padding-top:6px"><h2>${ct?'Courtroom lobby':tv?esc(TMODES[TC().mode][0])+' lobby':esc(MODES[S.cfg.mode][0])+' lobby'}</h2><p>Tap a spot to join it. Everyone who joins with the QR code starts in the Audience and picks their own spot.</p></div>
  <div class="lgrid">
-  ${judge?tile('judge','ljudge',ct?(jury?'Rules on objections and can overturn a guilty verdict':'Runs the court and rules on objections'):'Scores both teams'):''}
+  ${judge?tile('judge','ljudge',ct?(jury?'Rules on objections and can overturn a guilty verdict':'Runs the court and rules on objections'):tv?'Marks answers right or wrong':'Scores both teams'):''}
   ${tile(L,ct?'lpros':'lred',ct?'Proves the defendant is guilty':'')}
   ${tile(Rt,ct?'ldef':'lblue',ct?'Shows the defendant is not guilty':'')}
   ${jury?tile('jury','ljury',judge?'Votes guilty or not guilty':'Votes on objections and the verdict'):''}
  </div>
- <div class="row" style="margin:22px 0 48px"><button class="pri go" data-act="${ct?'cgo':'dgo'}" type="button">Start the game</button><button data-act="goto" data-v="${ct?'csetup':'setup'}" type="button">Back to settings</button></div></div>`}
+ <div class="row" style="margin:22px 0 48px"><button class="pri go" data-${tv?'tact':'act'}="${ct?'cgo':tv?'tgo':'dgo'}" type="button">Start the game</button><button data-act="goto" data-v="${ct?'csetup':tv?'tsetup':'setup'}" type="button">Back to settings</button></div></div>`}
 
 /* ---------- timer ---------- */
 function paint(){const d=timer();if(!d)return;const c=$('#clock');if(!c)return;const p=curPh();
@@ -551,6 +552,7 @@ function doObject(t,by){const tr=S.trial;if(!tr||(S.sv&&!S.sv.res)||tr.obj||!(tr
 function leadVerdictVote(){const tr=S.trial;if(!party||!party.host||!tr)return null;const ld=leadId('jury');if(!ld)return null;const x=ld==='host'?party.hvote:(others().find(p=>p.peer===ld)||{presence:{}}).presence.vote;return x&&x.id===tr.id&&(x.v==='g'||x.v==='n')?x.v:null}
 const bossOnPhone=()=>{if(!party||!party.host)return false;const b=clockBoss();return!!b&&b!=='host'};
 /*@PARTY@*/
+/*@TRIVIA@*/
 /* ---------- events ---------- */
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.cfg){const k=t.dataset.cfg;S.cfg[k]=t.type==='number'?Math.max(+t.min||0,+t.value||0):t.tagName==='SELECT'?+t.value:t.value}
@@ -568,7 +570,7 @@ document.addEventListener('click',e=>{
  if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=S.debate,tr=S.trial,t=b.dataset.t,v=b.dataset.v;
  switch(a){
- case'land':{const l=$('#land');l.classList.add(v==='l'?'go-l':'go-r');setTimeout(()=>go(v==='l'?'modes':'ctype'),reduce?0:430);break}
+ case'land':{const l=$('#land');l.classList.add('go-'+v);setTimeout(()=>go({l:'modes',r:'ctype',t:'tmodes'}[v]||'home'),reduce?0:430);break}
  case'goto':if(v==='home'&&listening&&D)D.stop().catch(()=>{});go(v);break;
  case'pickmode':S.cfg.mode=v;S.q='';S.cfg.cats=(S.cfg.cats||CATS).filter(c=>!SUBS[c]);S.cfg.subs={};if(v==='jeopardy'&&(S.cfg.cats||CATS).length>6)S.cfg.cats=CATS.slice(0,6);if(!S.cfg.cats)S.cfg.cats=[...CATS];go('cats');break;
  case'cat':{const c=S.cfg.cats||[...CATS];S.cfg.cats=c.includes(v)?c.filter(x=>x!==v):[...c,v].sort((x,y)=>x.localeCompare(y));updCats();break}
@@ -646,8 +648,8 @@ document.addEventListener('click',e=>{
  }});
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('#fs').addEventListener('click',()=>{const el=document.documentElement;try{const p=document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}});
-$('#brand').addEventListener('click',()=>{if(S.screen==='home')return;if(['modes','cats','subs','setup','ctype','csetup','lobby','final','cfinal'].includes(S.screen))go('home');else $('#newg').click()});
-$('#newg').addEventListener('click',()=>{const n=$('#newg');if(['modes','cats','subs','setup','ctype','csetup','lobby','final','cfinal'].includes(S.screen)){go('home');return}if(n.dataset.sure){delete n.dataset.sure;n.textContent='Home';if(listening&&D)D.stop().catch(()=>{});S={...fresh(),cfg:S.cfg,cc:S.cc};render()}else{n.dataset.sure=1;n.textContent='Tap again to leave';setTimeout(()=>{delete n.dataset.sure;n.textContent='Home'},3000)}});
+$('#brand').addEventListener('click',()=>{if(S.screen==='home')return;if(['modes','cats','subs','setup','ctype','csetup','lobby','final','cfinal','tmodes','tsetup','tfinal'].includes(S.screen))go('home');else $('#newg').click()});
+$('#newg').addEventListener('click',()=>{const n=$('#newg');if(['modes','cats','subs','setup','ctype','csetup','lobby','final','cfinal','tmodes','tsetup','tfinal'].includes(S.screen)){go('home');return}if(n.dataset.sure){delete n.dataset.sure;n.textContent='Home';if(listening&&D)D.stop().catch(()=>{});S={...fresh(),cfg:S.cfg,cc:S.cc};render()}else{n.dataset.sure=1;n.textContent='Tap again to leave';setTimeout(()=>{delete n.dataset.sure;n.textContent='Home'},3000)}});
 $('#partyBtn').addEventListener('click',()=>{pm.open=true;if(!party)pm.view='menu';pm.err='';if(!pm.nick){try{pm.nick=localStorage.getItem('dt-nick')||''}catch(e){}}renderParty()});
 $('#lookSel').addEventListener('change',e=>{setLook(e.target.value);if(S.screen==='setup')render()});
 setLook(look);
