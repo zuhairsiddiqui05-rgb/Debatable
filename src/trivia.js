@@ -82,12 +82,12 @@ function vTq(){const g=S.tg,q=g.cur,hj=hostPlays('judge');
  if(q.res)act=`<div class="tj-ans"><small>Answer</small><b>${esc(q.q.a)}</b></div><p class="tj-res">${q.res==='none'?'No points on this one.':`${esc(tName(q.res))} banks <b>${q.v}</b>.`}</p><div class="row" style="justify-content:center"><button class="pri go" data-tact="tback" type="button">Back to the board</button></div>`;
  else if(q.buzz){const steal=q.tried.length>0;act=`<p class="tj-who" style="color:${TCOL[q.buzz][0]}">${esc(q.by?q.by+' ('+tName(q.buzz)+')':tName(q.buzz))} ${g.m==='jbuzz'?'buzzed in':steal?'can steal':'answers'}</p>
   ${hj?`${q.peek?`<div class="tj-ans"><small>Answer</small><b>${esc(q.q.a)}</b></div>`:`<button class="ghost small" data-tact="tpeek" type="button">Show the answer on this screen</button>`}
-  <div class="tj-mark"><button class="ok" data-tact="tmark" data-v="c" type="button">Correct</button><button class="no" data-tact="tmark" data-v="w" type="button">Wrong</button></div>`:`<p class="muted" style="text-align:center;margin:0">The judge marks it right or wrong on their phone.</p>`}`}
+  <div class="tj-mark"><button class="ok" data-tact="tmark" data-v="c" type="button">Correct</button><button class="no" data-tact="tmark" data-v="w" type="button">Wrong</button></div>`:(judgeSeatOpen()?'':`<p class="muted" style="text-align:center;margin:0">The judge marks it right or wrong on their phone.</p>`)}`}
  else{const mine=g.teams.filter(t=>hostPlays(t)),inP=party&&party.host;
   act=`${mine.length?`<div class="tj-buzz" style="--n:${mine.length}">${mine.map(t=>`<button style="${tSty(t)}" data-tact="tbuzz" data-t="${t}" type="button" ${can(t)?'':'disabled'}><small>${q.tried.includes(t)?'Missed':'Buzz'}</small>${esc(tName(t))}</button>`).join('')}</div>`:''}
   <p class="muted small" style="text-align:center;margin:${mine.length?'0':'18px 0 0'}">${q.tried.length?'A team missed. The others can still buzz in and steal it.':inP?'Buzz in from your phone.':'Tap your team\'s buzzer.'}</p>`}
  return`<div class="wrap tj-wrap">${tScores(q.buzz)}<div class="tj-q"><div class="tj-meta">${esc(q.q.cat)} · ${q.v}</div><h2>${esc(q.q.q)}</h2>${tFlag(q.q.f)}</div>${act}
- ${!q.res&&hj?`<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" data-tact="tnobody" type="button">Nobody knows it</button></div>`:''}</div>`}
+ ${!q.res&&hj?`<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" data-tact="tnobody" type="button">Nobody knows it</button></div>`:''}${!q.res?takeJudgeBtn():''}</div>`}
 
 /* ---------- Multiple Choice (take turns, the next team steals on a miss) ---------- */
 function mcNext(){const g=S.tg,done=g.i+1;if(done>0&&done%WAGER_EVERY===0&&(g.wn||0)<done/WAGER_EVERY){wgStart();return}g.i++;if(g.i>=g.list.length){g.mc=null;go('tfinal');return}
@@ -346,7 +346,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tpact]');i
  if(a==='tdp'){ev.v=b.dataset.v;PR&&PR.presence({tdp:ev}).catch(()=>{});return}
  if(a==='twbl'){const el=document.getElementById('tpbet');ev.v=Math.max(0,Math.min(+b.dataset.m||0,Math.floor(+(el&&el.value)||0)));PR&&PR.presence({twb:ev}).catch(()=>{});toast('Bet locked in: '+fmt(ev.v));return}
  if(a==='twl'){ev.v=+b.dataset.v;party.twl={q:x.id,v:ev.v};PR&&PR.presence({twl:ev}).catch(()=>{});toast('Locked in '+LETTERS[ev.v]);render();return}
- if(a==='tbz'){const t=party.role;if(!(FS.tt||[]).includes(t)||FS.tm!=='jbuzz'||(x.tr||[]).includes(t)||x.b||x.r)return;ev.t=t;party.tbz=ev;PR&&PR.presence({tbz:ev}).catch(()=>{});try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}toast('You buzzed in')}
+ if(a==='tbz'){const t=party.role;if(!(FS.tt||[]).includes(t)||FS.tm!=='jbuzz'||(x.tr||[]).includes(t)||x.b||x.r)return;ev.t=t;party.tbz=ev;PR&&PR.presence({tbz:ev}).catch(()=>{});try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}toast('Buzz sent. The fastest team gets it')}
  else if(a==='tlk'){ev.v=+b.dataset.v;party.tlk={q:x.id,t:x.t,v:ev.v};PR&&PR.presence({tlk:ev}).catch(()=>{});toast('Locked in '+LETTERS[ev.v]);render()}
  else if(a==='tjm'){ev.v=b.dataset.v;PR&&PR.presence({tjm:ev}).catch(()=>{});toast(ev.v==='c'?'Marked correct':ev.v==='n'?'Nobody got it':'Marked wrong')}});
 
