@@ -116,6 +116,7 @@ button.chip{cursor:pointer}
 .froles.court .raud{grid-column:1/-1;min-height:48px;background:#fff;color:var(--ink);border:2px solid var(--line)}
 .froles.court .raud[aria-pressed=true]{background:#fff}
 .faud{background:#fff8e6;border:1px solid #ecd9a6;border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:10px}
+.jseat{background:#fff8e6;border:1px solid #ecd9a6;border-radius:14px;padding:12px 14px;margin:10px 0;display:grid;gap:8px;justify-items:start}.jseat p{margin:0;font-size:15px}
 
 .froles button:disabled{opacity:.35}
 .fjudge{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.fjudge>div{border-radius:16px;padding:12px;display:grid;gap:8px;justify-items:center}.fjudge .red{background:var(--redl)}.fjudge .blue{background:var(--bluel)}

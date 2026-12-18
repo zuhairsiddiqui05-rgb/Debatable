@@ -76,18 +76,18 @@ function vTboard(){const g=S.tg,t=g.turn,left=g.board.reduce((n,c)=>n+c.tiles.fi
  <div class="tj-board" style="--n:${g.board.length}">${g.board.map(c=>`<div class="tj-cat">${esc(c.cat)}</div>`).join('')}
  ${Array.from({length:TJ_ROWS},(_,r)=>g.board.map((c,ci)=>{const tl=c.tiles[r];return tl.done?tjDoneTile(tl):hostPlays(t)?`<button class="tj-tile" data-tact="topen" data-c="${ci}" data-r="${r}" type="button">${tl.v}</button>`:`<div class="tj-tile">${tl.v}</div>`}).join('')).join('')}</div>
  <p class="muted small" style="padding-bottom:40px">${g.m==='jbuzz'?'Anyone can buzz in. A right answer banks the points and picks next. A wrong answer loses them.':'The team that picks a tile answers it. If they miss, the next team can steal. Teams take turns picking.'} ${left} tile${left===1?'':'s'} left.</p></div>`}
-function vTq(){const g=S.tg,q=g.cur,hj=tHostJudges();
+function vTq(){const g=S.tg,q=g.cur,hj=hostPlays('judge');
  const can=t=>!q.res&&!q.buzz&&!q.tried.includes(t);
  let act='';
  if(q.res)act=`<div class="tj-ans"><small>Answer</small><b>${esc(q.q.a)}</b></div><p class="tj-res">${q.res==='none'?'No points on this one.':`${esc(tName(q.res))} banks <b>${q.v}</b>.`}</p><div class="row" style="justify-content:center"><button class="pri go" data-tact="tback" type="button">Back to the board</button></div>`;
  else if(q.buzz){const steal=q.tried.length>0;act=`<p class="tj-who" style="color:${TCOL[q.buzz][0]}">${esc(q.by?q.by+' ('+tName(q.buzz)+')':tName(q.buzz))} ${g.m==='jbuzz'?'buzzed in':steal?'can steal':'answers'}</p>
   ${hj?`${q.peek?`<div class="tj-ans"><small>Answer</small><b>${esc(q.q.a)}</b></div>`:`<button class="ghost small" data-tact="tpeek" type="button">Show the answer on this screen</button>`}
-  <div class="tj-mark"><button class="ok" data-tact="tmark" data-v="c" type="button">Correct</button><button class="no" data-tact="tmark" data-v="w" type="button">Wrong</button></div>`:`<p class="muted" style="text-align:center;margin:0">The judge marks it right or wrong on their phone.</p>`}`}
+  <div class="tj-mark"><button class="ok" data-tact="tmark" data-v="c" type="button">Correct</button><button class="no" data-tact="tmark" data-v="w" type="button">Wrong</button></div>`:(judgeSeatOpen()?'':`<p class="muted" style="text-align:center;margin:0">The judge marks it right or wrong on their phone.</p>`)}`}
  else{const mine=g.teams.filter(t=>hostPlays(t)),inP=party&&party.host;
   act=`${mine.length?`<div class="tj-buzz" style="--n:${mine.length}">${mine.map(t=>`<button style="${tSty(t)}" data-tact="tbuzz" data-t="${t}" type="button" ${can(t)?'':'disabled'}><small>${q.tried.includes(t)?'Missed':'Buzz'}</small>${esc(tName(t))}</button>`).join('')}</div>`:''}
   <p class="muted small" style="text-align:center;margin:${mine.length?'0':'18px 0 0'}">${q.tried.length?'A team missed. The others can still buzz in and steal it.':inP?'Buzz in from your phone.':'Tap your team\'s buzzer.'}</p>`}
  return`<div class="wrap tj-wrap">${tScores(q.buzz)}<div class="tj-q"><div class="tj-meta">${esc(q.q.cat)} · ${q.v}</div><h2>${esc(q.q.q)}</h2>${tFlag(q.q.f)}</div>${act}
- ${!q.res&&hj?`<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" data-tact="tnobody" type="button">Nobody knows it</button></div>`:''}</div>`}
+ ${!q.res&&hj?`<div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" data-tact="tnobody" type="button">Nobody knows it</button></div>`:''}${!q.res?takeJudgeBtn():''}</div>`}
 
 /* ---------- Multiple Choice (take turns, the next team steals on a miss) ---------- */
 function mcNext(){const g=S.tg,done=g.i+1;if(done>0&&done%WAGER_EVERY===0&&(g.wn||0)<done/WAGER_EVERY){wgStart();return}g.i++;if(g.i>=g.list.length){g.mc=null;go('tfinal');return}
@@ -129,9 +129,6 @@ function vTsetup(){const c=TC(),j=isJ(c.mode);return`<div class="wrap">${back('t
   <p class="note">Teams take turns. A right answer is worth ${MC_PTS}. A miss or running out of time hands the question to the next team to steal for ${MC_STEAL}. After every ${WAGER_EVERY} questions comes a wager round: every team bets any part of its points on one 400 or 500 question. Right wins the bet, wrong loses it. You pick the difficulty after the teams pick categories.</p></section>`}
  <section class="sec" style="padding-top:0;padding-bottom:48px"><button class="pri go" data-tact="tstart" type="button">Next: the lobby</button></section></div>`}
 // Only the judge marks Jeopardy answers (Zuhair, Dec 17), so in a party a Jeopardy game can't start without one. The host can be the judge.
-/* the host marks answers when it is the judge, or when no judge phone is in the party anymore (the judge left or lost signal
-   mid-game), so the game never gets stuck on a question */
-const tHostJudges=()=>hostPlays('judge')||(!!(party&&party.host)&&!judgeId());
 const tNoJudge=()=>TC().mode!=='mc'&&!!(party&&party.host)&&!judgeId();
 // Buzzing needs each team on its own phone, so with no party it can't start (one shared screen would let anyone buzz for anyone)
 const tNoPhones=()=>tMode()==='jbuzz'&&!(party&&party.host);
@@ -258,9 +255,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tact]');if
  case'tbz':c.buzz=v==='1';saveTC();render();break;
  case'topen':if(S.tg&&hostPlays(S.tg.turn))tjOpen(+b.dataset.c,+b.dataset.r);break;
  case'tbuzz':if(hostPlays(b.dataset.t))tjBuzz(b.dataset.t);break;
- case'tpeek':if(S.tg.cur&&tHostJudges()){S.tg.cur.peek=true;render()}break;
- case'tmark':if(tHostJudges())tjMark(v==='c');break;
- case'tnobody':if(tHostJudges())tjNobody();break;
+ case'tpeek':if(S.tg.cur&&hostPlays('judge')){S.tg.cur.peek=true;render()}break;
+ case'tmark':if(hostPlays('judge'))tjMark(v==='c');break;
+ case'tnobody':if(hostPlays('judge'))tjNobody();break;
  case'tback':tjDone();break;
  case'tend':go('tfinal');break;
  case'twnext':mcNext();break;

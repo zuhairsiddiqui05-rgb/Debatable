@@ -210,8 +210,8 @@ function vSetup(){const c=S.cfg;return`<div class="wrap">${back('cats')}
  ${c.mode==='pick'?`<section class="sec" style="padding-top:0"><h2>Tiebreaker</h2><div class="seg"><button type="button" data-act="tb" data-v="replay" aria-pressed="${!tbNew()}">Flip between topics 1 and 2</button><button type="button" data-act="tb" data-v="new" aria-pressed="${tbNew()}">Both teams pick new topics</button></div>
   <p class="note">${tbNew()?'If it\'s tied after two, both teams pick a new topic and side for each other. Then a 50/50 spin decides which one you debate.':'If it\'s tied after two, a 50/50 spin decides whether you debate topic 1 or topic 2 again, with the same sides.'}</p></section>`:''}
  <section class="sec" style="padding-top:0"><h2>Judge</h2>
-  ${STANDALONE?'<p class="note" style="margin:0">A person judges: they score both teams after each debate and can give +1 bonus points during it. Bonuses count toward the points for that topic.</p>':`<div class="seg"><button type="button" data-act="judge" data-v="human" aria-pressed="${c.judge==='human'}">Human judge</button><button type="button" data-act="judge" data-v="ai" aria-pressed="${c.judge==='ai'}">AI judge</button></div>
-  <p class="note">${c.judge==='ai'?'The AI judge listens through this device\'s microphone, keeps a live transcript, then scores both teams with reasons. The mic works in Chrome, Edge or the Claude desktop app. You can adjust its scores before locking them in.':'A person scores both teams after each debate and can give +1 bonus points during it.'}</p>`}
+  ${STANDALONE?'<p class="note" style="margin:0">A person judges: they split the points between both teams after each debate.</p>':`<div class="seg"><button type="button" data-act="judge" data-v="human" aria-pressed="${c.judge==='human'}">Human judge</button><button type="button" data-act="judge" data-v="ai" aria-pressed="${c.judge==='ai'}">AI judge</button></div>
+  <p class="note">${c.judge==='ai'?'The AI judge listens through this device\'s microphone, keeps a live transcript, then scores both teams with reasons. The mic works in Chrome, Edge or the Claude desktop app. You can adjust its scores before locking them in.':'A person splits the points between both teams after each debate.'}</p>`}
  </section>
  <section class="sec" style="padding-top:0"><h2>Look</h2><div class="lookpick">${LOOKS.map(([k,n,d,cc])=>`<button type="button" data-act="look" data-v="${k}" aria-pressed="${look===k}"><i>${cc.map(x=>`<b style="background:${x}"></b>`).join('')}</i><b>${n}</b><span class="muted small">${d}</span></button>`).join('')}</div></section>
  <section class="sec" style="padding-top:0;padding-bottom:48px"><button class="pri go" data-act="start" type="button">Start game</button></section>
@@ -250,7 +250,6 @@ function half(t){const d=S.debate,p=curPh(),live=speaker()===t&&p.k!=='prep'&&p.
  <div class="foot">
   <div class="row" style="justify-content:space-between"><span class="lab">Interruptions left</span><span class="dots">${Array.from({length:+S.cfg.ints},(_,i)=>`<i class="${i<d.ints[t]?'on':''}"></i>`).join('')}</span></div>
   ${isOpen&&hostPlays(t)?`<button class="int" data-act="int" data-t="${t}" type="button" ${d.ints[t]&&d.floor!==t?'':'disabled'} ${d.floor===t?'title="You already have the floor"':''}>Interrupt</button>`:''}${isOpen&&d.floor!==t?`<button data-act="floor" data-t="${t}" type="button">Give ${esc(name(t))} the floor</button>`:''}
-  ${S.cfg.judge==='human'&&p.k!=='prep'?`<div class="bon">Judge bonus <span class="row" style="gap:6px;background:none;padding:0"><button data-act="bonus" data-t="${t}" data-v="-1" type="button" aria-label="Remove bonus point">−</button><span data-g="bonus-${t}">${d.bonus[t]}</span><button data-act="bonus" data-t="${t}" data-v="1" type="button" aria-label="Add bonus point">+1</button></span></div>`:''}
  </div></section>`}
 
 function vDebate(){const d=S.debate,ps=phases(d),p=ps[d.ph],ai=S.cfg.judge==='ai',sp=speaker();
@@ -277,9 +276,9 @@ const micLabel=()=>{const ai=S.screen==='trial'?S.cc.judge==='ai':S.cfg.judge===
 function txHtml(){const d=timer();if(!d||!d.tx.length)return`<p class="ev">Nothing heard yet. Turn on the mic and speeches appear here, labeled by team.</p>`;
  return d.tx.slice(-40).map(l=>l.ev?`<p class="ev">${esc(l.x)}</p>`:`<p><b class="${l.t==='red'?'r':'b'}">${esc(name(l.t))}:</b> ${esc(l.x)}</p>`).join('')}
 
-function vVerdict(){const d=S.debate,v=S.verdict,ai=S.cfg.judge==='ai',cap=capNow(),used=Math.max(0,v.red+d.bonus.red)+Math.max(0,v.blue+d.bonus.blue),full=used>=cap;
+function vVerdict(){const d=S.debate,v=S.verdict,ai=S.cfg.judge==='ai',cap=capNow(),used=Math.max(0,v.red+d.bonus.red)+Math.max(0,v.blue+d.bonus.blue),full=used>=cap,hd=hostDecides();
  const col=t=>`<div class="${t}"><div class="tn">${esc(name(t))}</div><div class="muted small">${esc(stance(d,t))}</div>
-  <div class="step"><button data-act="vs" data-t="${t}" data-v="-1" type="button" aria-label="Lower score">−</button><b data-g="v-${t}">${v[t]}</b><button data-act="vs" data-t="${t}" data-v="1" type="button" aria-label="Raise score" ${full?'disabled':''}>+</button><span class="muted small">${d.bonus[t]?`, ${d.bonus[t]>0?'+':''}${d.bonus[t]} bonus`:''}</span></div>
+  <div class="step">${hd?`<button data-act="vs" data-t="${t}" data-v="-1" type="button" aria-label="Lower score">−</button>`:''}<b data-g="v-${t}">${v[t]}</b>${hd?`<button data-act="vs" data-t="${t}" data-v="1" type="button" aria-label="Raise score" ${full?'disabled':''}>+</button>`:''}<span class="muted small">${d.bonus[t]?`, ${d.bonus[t]>0?'+':''}${d.bonus[t]} bonus`:''}</span></div>
   ${v.why&&v.why[t]?`<div class="why">${esc(v.why[t])}</div>`:''}</div>`;
  return`<div class="wrap" style="padding-block:28px 48px">${roundProg()}<p class="muted" style="margin:14px 0 6px;font-weight:700">Verdict</p><h2 style="font-size:clamp(24px,3.4vw,36px)">${esc(d.topic.q)}</h2>
  <p style="margin:12px 0 0"><span class="cap">The judge has ${cap} point${cap===1?'':'s'} to split between both teams · ${Math.max(0,cap-used)} left</span></p>
@@ -288,7 +287,8 @@ function vVerdict(){const d=S.debate,v=S.verdict,ai=S.cfg.judge==='ai',cap=capNo
  <div class="vgrid">${col('red')}${col('blue')}</div>
  ${sumHtml(v.sx)}${!ai&&SAMPLE&&!v.sx?`<div style="display:grid;gap:8px;margin-bottom:18px"><button data-act="summ" type="button" ${v.sbusy?'disabled':''} style="justify-self:start">${v.sbusy?'Writing the summary…':'Summarize each side'}</button>${v.serr?`<p style="color:var(--redt);margin:0">${esc(v.serr)}</p>`:''}</div>`:''}
  <p class="muted">${`Both teams add their score to the game total${d.bonus.red||d.bonus.blue?', bonuses included':''}.${S.round===1?' If a team leads after this debate, they win the game.':''}`}</p>
- <div class="row"><button class="pri go" data-act="lock" type="button">Lock in scores</button><button data-act="back" type="button">Back to the debate</button></div></div>`}
+ ${hd?'':judgeSeatOpen()?takeJudgeBtn():`<p class="muted" style="font-weight:700">${esc(nickOf(judgeId())||'The judge')} is scoring on their phone. The points lock in when they tap Lock in points.</p>`}
+ <div class="row">${hd?'<button class="pri go" data-act="lock" type="button">Lock in points</button>':''}<button data-act="back" type="button">Back to the debate</button></div></div>`}
 
 function sumHtml(sx){if(!sx)return'';const c=t=>{const o=sx[t]||{};return`<div class="${t}"><h3>${esc(name(t))}: key points</h3><ul>${(o.points||[]).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Nothing clear was said.</li>'}</ul>${o.arc?`<p>${esc(o.arc)}</p>`:''}</div>`};return`<h3 style="font-size:20px;margin:4px 0 12px">Debate summary</h3><div class="sumx">${c('red')}${c('blue')}</div>`}
 function vFinal(){const s=S.score,w=s.red===s.blue?null:s.red>s.blue?'red':'blue';return`<div class="wrap" style="padding-block:10px 48px">
@@ -380,9 +380,11 @@ function objVotes(o){const v={s:0,o:0},host=party&&party.host,pj=host?others().f
  const ld=host?leadId('jury'):null,lp=ld&&ld!=='host'?pj.find(p=>p.peer===ld):null,lx=ld==='host'?o.hv:lp&&lp.presence.ov&&lp.presence.ov.id===o.id?lp.presence.ov.v:null;
  return{s:v.s,o:v.o,need:phones||+S.cc.jurors||1,phones,lv:lx==='s'||lx==='o'?lx:null}}
 function objModal(){const tr=S.trial,o=tr.obj,el=(Math.min(Date.now(),o.resAt||Infinity)-o.at)/1000;let body='';
- if(o.m==='jury'){const v=objVotes(o);body=objTally(v,v.need)+(party&&party.host&&party.role==='jury'?`<p class="objsmall">Your vote as a juror:</p>${objBtns('ovote',o.hv)}`:v.phones?'':`${objBtns('ovote')}<p class="objsmall">No jurors on phones, so tap once for each juror's vote.</p>`)}
- else{const jp=party&&party.host&&party.role!=='judge'&&judgeId()&&judgeId()!=='host';body=`${o.ai&&o.ai.why?`<p class="objsmall">${esc(o.ai.why)}</p>`:''}${objBtns('orule')}${jp?'<p class="objsmall">The judge can rule from their phone, or you can tap for them.</p>':''}`}
- return objPopHtml({by:rname(o.by),who:o.who,col:ccol(o.by,tr.pros),m:o.m,el,res:o.res,why:o.why,body,top:o.res?'':'<button type="button" class="objx" data-act="ocancel">Never mind</button>'})}
+ if(o.m==='jury'){const v=objVotes(o);body=objTally(v,v.need)+(party&&party.host&&party.role==='jury'?`<p class="objsmall">Your vote as a juror:</p>${objBtns('ovote',o.hv)}`:v.phones?'':party&&party.host?'<p class="objsmall">No jurors are connected. With no votes in time, the objection is sustained.</p>':`${objBtns('ovote')}<p class="objsmall">No jurors on phones, so tap once for each juror's vote.</p>`)}
+ else{const hj=!(party&&party.host)||party.role==='judge'||o.m==='ai';body=`${o.ai&&o.ai.why?`<p class="objsmall">${esc(o.ai.why)}</p>`:''}${hj?objBtns('orule'):`<p class="objsmall">${judgeId()?'The judge rules from their phone.':'There\'s no judge right now.'} With no ruling in time, the objection is sustained.</p>`}`}
+ return objPopHtml({by:rname(o.by),who:o.who,col:ccol(o.by,tr.pros),m:o.m,el,res:o.res,why:o.why,body,top:o.res||!canCancelObj(o)?'':'<button type="button" class="objx" data-act="ocancel">Never mind</button>'})}
+/* only the team that objected can take it back (or anyone when one device runs the game) */
+const canCancelObj=o=>!(party&&party.host)||hostRole()===o.by;
 function objResolve(r,why){const tr=S.trial,o=tr&&tr.obj;if(!o||o.res)return;o.res=r;o.why=why||'';o.resAt=Date.now();if(r==='o')tr.objs[o.by]=Math.max(0,tr.objs[o.by]-1);
  tr.tx.push({ev:1,x:`${rname(o.by)} objects: ${r==='s'?'sustained':'overruled'}${why?' ('+why+')':''}`});cue(r==='s'?'turn':'warn');render()}
 function objClose(){const tr=S.trial;if(!tr||!tr.obj)return;tr.obj=null;if(tr.wasRun&&tr.left>0){tr.endAt=Date.now()+tr.left*1000;tr.run=true}render()}
@@ -398,16 +400,18 @@ setInterval(()=>{if(!S||S.screen!=='trial'||!S.trial||!S.trial.obj)return;const 
 
 function vCverdict(){const tr=S.trial,c=S.cc,ai=c.judge==='ai',v=tr.votes,dn=tr.cs.defendant.split(',')[0];
  let body;
- if(c.jury&&tr.jv==='g')body=`<div class="stamp g" style="margin:10px 0">Jury: Guilty</div><p class="muted">The jury voted ${v.g} to ${v.n} for guilty. The judge can uphold it or overturn it to not guilty.${party&&party.host&&others().some(p=>p.presence.role==='judge')?' The judge can also decide from their phone.':''}</p>
-  <div class="gv"><button class="g" data-act="rule" data-v="g" type="button">Uphold: Guilty</button><button class="n" data-act="overturn" type="button">Overturn: Not guilty</button></div>`;
- else if(c.jury){const pj=phoneJurors(),pv=phoneVotes();if(pj){v.g=pv.g;v.n=pv.n}const tot=v.g+v.n,J=pj||+c.jurors;body=`<p class="muted">Each juror votes. Majority decides. In a tie the Lead Juror's vote decides, and with no Lead Juror a tie means not guilty.${hasJudge()?' If the jury says guilty, the judge can overturn it. A not guilty verdict is final.':' There\'s no judge, so the jury\'s verdict is final.'}</p>
-  <div class="tally"><div><b style="color:var(--redt)">Guilty</b><div class="step"><button data-act="vote" data-v="g" data-d="-1" type="button" aria-label="Remove guilty vote">−</button><b data-g="vg">${v.g}</b><button data-act="vote" data-v="g" data-d="1" type="button" aria-label="Add guilty vote" ${tot>=J?'disabled':''}>+</button></div></div>
-  <div><b style="color:#146c35">Not guilty</b><div class="step"><button data-act="vote" data-v="n" data-d="-1" type="button" aria-label="Remove not guilty vote">−</button><b data-g="vn">${v.n}</b><button data-act="vote" data-v="n" data-d="1" type="button" aria-label="Add not guilty vote" ${tot>=J?'disabled':''}>+</button></div></div></div>
+ const hd=hostDecides();
+ if(c.jury&&tr.jv==='g')body=`<div class="stamp g" style="margin:10px 0">Jury: Guilty</div><p class="muted">The jury voted ${v.g} to ${v.n} for guilty. The judge can uphold it or overturn it to not guilty.</p>
+  ${hd?`<div class="gv"><button class="g" data-act="rule" data-v="g" type="button">Uphold: Guilty</button><button class="n" data-act="overturn" type="button">Overturn: Not guilty</button></div>`:judgeId()?`<p class="muted" style="font-weight:700">${esc(nickOf(judgeId()))} is deciding on their phone.</p>`:`${takeJudgeBtn()}<p class="muted">Or keep the jury's verdict:</p><div class="gv"><button class="g" data-act="rule" data-v="g" type="button">Keep the jury's verdict: Guilty</button></div>`}`;
+ else if(c.jury){const pj=phoneJurors(),pv=phoneVotes();if(pj){v.g=pv.g;v.n=pv.n}const tot=v.g+v.n,J=pj||+c.jurors,pt=!(party&&party.host);body=`<p class="muted">Each juror votes. Majority decides. In a tie the Lead Juror's vote decides, and with no Lead Juror a tie means not guilty.${hasJudge()?' If the jury says guilty, the judge can overturn it. A not guilty verdict is final.':' There\'s no judge, so the jury\'s verdict is final.'}</p>
+  <div class="tally"><div><b style="color:var(--redt)">Guilty</b><div class="step">${pt?`<button data-act="vote" data-v="g" data-d="-1" type="button" aria-label="Remove guilty vote">−</button>`:''}<b data-g="vg">${v.g}</b>${pt?`<button data-act="vote" data-v="g" data-d="1" type="button" aria-label="Add guilty vote" ${tot>=J?'disabled':''}>+</button>`:''}</div></div>
+  <div><b style="color:#146c35">Not guilty</b><div class="step">${pt?`<button data-act="vote" data-v="n" data-d="-1" type="button" aria-label="Remove not guilty vote">−</button>`:''}<b data-g="vn">${v.n}</b>${pt?`<button data-act="vote" data-v="n" data-d="1" type="button" aria-label="Add not guilty vote" ${tot>=J?'disabled':''}>+</button>`:''}</div></div></div>
   ${party&&party.host&&party.role==='jury'?(()=>{const hv=party.hvote&&party.hvote.id===tr.id?party.hvote.v:null;return`<p class="muted" style="margin:10px 0 6px">Your vote as a juror:</p><div class="gv" style="margin-bottom:10px"><button class="g" type="button" data-act="hvote" data-v="g" aria-pressed="${hv==='g'}">Guilty${hv==='g'?' ✓':''}</button><button class="n" type="button" data-act="hvote" data-v="n" aria-pressed="${hv==='n'}">Not guilty${hv==='n'?' ✓':''}</button></div>`})():''}
   ${pj?`<p class="muted small">${pj} juror${pj>1?'s are':' is'} voting on their phones. The count updates as they vote.</p>`:''}
   <p class="muted small">${tot} of ${J} votes in.</p><button class="pri go" data-act="jurydone" type="button" ${tot<J?'disabled':''}>Read the verdict</button>`}
  else body=`${ai?`<div style="display:grid;gap:10px;margin:16px 0">${SAMPLE?`<button class="pri" data-act="cai" type="button" ${tr.aibusy?'disabled':''} style="justify-self:start">${tr.aibusy?'The AI judge is deliberating…':tr.ai?'Ask again':'Ask the AI judge for a verdict'}</button>`:'<p class="muted" style="margin:0">The AI judge isn\'t available here, so the human judge decides.</p>'}${tr.aierr?`<p style="color:var(--redt);margin:0">${esc(tr.aierr)}</p>`:''}${tr.ai?`<div class="card"><b>${tr.ai.verdict==='guilty'?'Guilty':'Not guilty'}.</b> ${esc(tr.ai.why)}</div>`:''}</div>`:''}
-  <p class="muted">${ai?'Accept the AI judge\'s ruling or overrule it:':'The judge rules:'}</p><div class="gv"><button class="g" data-act="rule" data-v="g" type="button">Guilty${tr.ai&&tr.ai.verdict==='guilty'?' (AI)':''}</button><button class="n" data-act="rule" data-v="n" type="button">Not guilty${tr.ai&&tr.ai.verdict!=='guilty'?' (AI)':''}</button></div>`;
+  ${hd?'':judgeId()?`<p class="muted" style="font-weight:700">${esc(nickOf(judgeId()))} is deciding the verdict on their phone.</p>`:takeJudgeBtn()}
+  ${hd?`<p class="muted">${ai?'Accept the AI judge\'s ruling or overrule it:':'The judge rules:'}</p><div class="gv"><button class="g" data-act="rule" data-v="g" type="button">Guilty${tr.ai&&tr.ai.verdict==='guilty'?' (AI)':''}</button><button class="n" data-act="rule" data-v="n" type="button">Not guilty${tr.ai&&tr.ai.verdict!=='guilty'?' (AI)':''}</button></div>`:''}`;
  return`<div class="wrap" style="padding-block:28px 48px"><p class="muted" style="margin:0 0 6px;font-weight:700">${c.jury?'The jury deliberates':'The judge rules'}</p><h2 style="font-size:clamp(26px,3.6vw,40px)">Is ${esc(dn)} guilty of ${esc(tr.cs.charge.toLowerCase())}?</h2>
  ${body}<div style="margin-top:18px">${tr.tx.length?`<details class="card"><summary style="cursor:pointer;font-weight:700">Court transcript</summary><div class="tx" style="margin-top:10px">${txHtml()}</div></details>`:''}</div>
  <button class="back" data-act="cback" type="button">← Back to the courtroom</button></div>`}
@@ -460,7 +464,7 @@ function vLobby(){const ct=S.lobbyK==='court',tv=S.lobbyK==='trivia',me=hostRole
   ${tile(Rt,ct?'ldef':'lblue',ct?'Shows the defendant is not guilty':'')}
   ${jury?tile('jury','ljury',judge?'Votes guilty or not guilty':'Votes on objections and the verdict'):''}
  </div>
- <div class="row" style="margin:22px 0 48px"><button class="pri go" data-${tv?'tact':'act'}="${ct?'cgo':tv?'tgo':'dgo'}" type="button">Start the game</button><button data-act="rteams" type="button" title="Shuffle everyone except the judge${jury?' and the jury':''} onto the teams">🎲 Random teams</button><button data-act="goto" data-v="${ct?'csetup':tv?'tsetup':'setup'}" type="button">Back to settings</button></div></div>`}
+ <div class="row" style="margin:22px 0 48px"><button class="pri go" data-${tv?'tact':'act'}="${ct?'cgo':tv?'tgo':'dgo'}" type="button" ${lobbyBlock()?'disabled':''}>Start the game</button><button data-act="rteams" type="button" title="Shuffle everyone except the judge${jury?' and the jury':''} onto the teams">🎲 Random teams</button><button data-act="goto" data-v="${ct?'csetup':tv?'tsetup':'setup'}" type="button">Back to settings</button>${lobbyBlock()?`<span class="muted small" style="align-self:center">${lobbyBlock()}</span>`:''}</div></div>`}
 
 /* ---------- timer ---------- */
 function paint(){const d=timer();if(!d)return;const c=$('#clock');if(!c)return;const p=curPh();
@@ -476,7 +480,7 @@ function setCPhase(i){const tr=S.trial,p=cphases(tr)[i];if(p.k==='bp'&&!tr.voted
 /* ---------- undo the last locked score or ruling ---------- */
 function keepUndo(){const {undo,...rest}=S;S.undo=JSON.stringify(rest)}
 const UNDO_ON=['pick','final','creveal','cfinal'];
-function undoBar(){if(!S.undo||!UNDO_ON.includes(S.screen))return'';
+function undoBar(){if(!S.undo||!UNDO_ON.includes(S.screen)||!hostDecides())return'';
  let txt;if(S.screen==='creveal'||S.screen==='cfinal'){const l=S.clog[S.clog.length-1];txt=l?`Ruling locked in: <b>${l.g?'Guilty':'Not guilty'}</b>, ${l.w===S.pros?'Prosecution':'Defense'} +1.`:'Ruling locked in.'}
  else{const l=S.log[S.log.length-1];txt=l?`Points locked in: <b style="color:var(--redt)">${esc(name('red'))} ${fmt(l.r)}</b>, <b style="color:var(--bluet)">${esc(name('blue'))} ${fmt(l.b)}</b>.`:'Points locked in.'}
  return`<div class="undobar" role="status"><span>${txt} Made a mistake?</span><button type="button" data-act="undo">↶ Undo</button></div>`}
@@ -620,9 +624,9 @@ document.addEventListener('click',e=>{
  case'tb':S.cfg.tb=v==='new'?'new':'replay';saveCfg();render();break;
  case'look':setLook(v);render();break;
  case'start':{const c=S.cfg;c.red=String(c.red).trim()||'Red team';c.blue=String(c.blue).trim()||'Blue team';saveCfg();S.lobbyK='debate';go('lobby');break}
- case'dgo':startDebate();break;
+ case'dgo':if(lobbyBlock()){toast(lobbyBlock());break}startDebate();break;
  case'again':startDebate();break;
- case'cgo':startCourt();break;
+ case'cgo':if(lobbyBlock()){toast(lobbyBlock());break}startCourt();break;
  case'ljoin':joinSpot(v,b.dataset.l==='1');break;
  case'rteams':randomTeams(S.screen==='tlobby'?TT.slice(0,TC().n):['red','blue']);break;
  case'lpick':S.lpick=S.lpick===v?null:v;S.lpickAt=Date.now();render();break;
@@ -646,13 +650,12 @@ document.addEventListener('click',e=>{
  case'setspk':d.speakers[t]=v;render();break;
  case'setlaw':tr.lawyers[t]=v;render();break;
  case'floor':if(d.floor!==t){d.floor=t;cue('turn')}d.floorBy='';render();break;
- case'bonus':{const dv=+v;if(dv>0&&d.bonus.red+d.bonus.blue>=capNow())break;d.bonus[t]+=dv;if(dv>0)glowQ.add('bonus-'+t);render();break}
  case'mic':if(!D)break;if(listening){D.stop().catch(()=>{})}else{D.start().catch(err=>{const m=err&&err.code==='not_granted'?'Microphone access was declined, so the AI can only read your notes.':'The microphone did not start. Try again.';const x=timer();if(x){x.tx.push({ev:1,x:m});render()}})}break;
- case'vs':{const dv=+v,old=S.verdict[t],o=other(t),dd=S.debate;S.verdict[t]=Math.max(0,Math.min(capNow()-Math.max(0,S.verdict[o]+dd.bonus[o])-dd.bonus[t],old+dv));if(S.verdict[t]>old)glowQ.add('v-'+t);render();break}
+ case'vs':{if(!hostDecides())break;const dv=+v,old=S.verdict[t],o=other(t),dd=S.debate;S.verdict[t]=Math.max(0,Math.min(capNow()-Math.max(0,S.verdict[o]+dd.bonus[o])-dd.bonus[t],old+dv));if(S.verdict[t]>old)glowQ.add('v-'+t);render();break}
  case'aijudge':aiJudge();break;
  case'summ':summarize();break;
- case'lock':lock();break;
- case'undo':undoLast();break;
+ case'lock':if(hostDecides())lock();break;
+ case'undo':if(hostDecides())undoLast();break;
  case'back':go('debate');break;
   // courtroom
  case'ctype':S.ctype=v;go('csetup');break;
@@ -662,16 +665,16 @@ document.addEventListener('click',e=>{
  case'cstart':S.cfg.red=String(S.cfg.red).trim()||'Red team';S.cfg.blue=String(S.cfg.blue).trim()||'Blue team';saveCfg();S.lobbyK='court';go('lobby');break;
  case'cnext':doNext();break;
  case'object':doObject(t);break;
- case'ovote':{const o=tr&&tr.obj;if(!o||o.res||(v!=='s'&&v!=='o'))break;if(party&&party.host&&party.role==='jury')o.hv=v;else o.tl[v]++;render();break}
+ case'ovote':{const o=tr&&tr.obj;if(!o||o.res||(v!=='s'&&v!=='o'))break;if(party&&party.host&&party.role!=='jury')break;if(party&&party.host&&party.role==='jury')o.hv=v;else o.tl[v]++;render();break}
  case'oai':aiObjection();break;
- case'orule':if(tr&&tr.obj&&!tr.obj.res&&(v==='s'||v==='o'))objResolve(v,'');break;
- case'ocancel':tr.obj=null;if(tr.wasRun&&tr.left>0){tr.endAt=Date.now()+tr.left*1000;tr.run=true}render();break;
- case'vote':{const k=v,dv=+b.dataset.d,J=+S.cc.jurors;if(dv>0&&tr.votes.g+tr.votes.n>=J)break;tr.votes[k]=Math.max(0,tr.votes[k]+dv);if(dv>0)glowQ.add('v'+k);render();break}
+ case'orule':if((!party||!party.host||party.role==='judge'||tr.obj&&tr.obj.m==='ai')&&tr&&tr.obj&&!tr.obj.res&&(v==='s'||v==='o'))objResolve(v,'');break;
+ case'ocancel':if(!tr||!tr.obj||!canCancelObj(tr.obj))break;tr.obj=null;if(tr.wasRun&&tr.left>0){tr.endAt=Date.now()+tr.left*1000;tr.run=true}render();break;
+ case'vote':{if(party&&party.host)break;const k=v,dv=+b.dataset.d,J=+S.cc.jurors;if(dv>0&&tr.votes.g+tr.votes.n>=J)break;tr.votes[k]=Math.max(0,tr.votes[k]+dv);if(dv>0)glowQ.add('v'+k);render();break}
  case'usepv':{const pv=phoneVotes(),J=+S.cc.jurors;tr.votes={g:Math.min(pv.g,J),n:Math.min(pv.n,Math.max(0,J-pv.g))};render();break}
  case'jurydone':{const lv=leadVerdictVote(),g=tr.votes.g>tr.votes.n||(tr.votes.g===tr.votes.n&&lv==='g');if(tr.votes.g===tr.votes.n&&lv)toast('The Lead Juror broke the tie');if(g){if(hasJudge()){tr.jv='g';render()}else rule('g')}else rule('n');break}
  case'hvote':if(party){party.hvote={id:tr.id,v};render()}break;
- case'overturn':tr.over=true;rule('n');break;
- case'rule':rule(v);break;
+ case'overturn':if(!hostDecides())break;tr.over=true;rule('n');break;
+ case'rule':if(!hostDecides()&&!(v==='g'&&tr.jv==='g'&&!judgeId()))break;rule(v);break;
  case'cai':aiVerdict();break;
  case'cback':tr.jv=null;go('trial');break;
  case'reveal':tr.revealed=true;S.undo=null;beep(1);render();break;
