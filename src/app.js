@@ -20,6 +20,8 @@ const DEFCC={judge:'human',jury:false,jurors:6,review:120,opening:60,build:4,obj
 /* who decides in court: 'judge' (judge only), 'jury' (jury only) or 'both'. cc.jury stays true whenever there's a jury */
 const normCC=c=>{if(!['judge','jury','both'].includes(c.dec))c.dec=c.jury?'both':'judge';c.jury=c.dec!=='judge';return c};
 const hasJudge=()=>S.cc.dec!=='jury';
+/* "Robberies · Armed robbery", but just "Money Laundering" when the charge says the same thing */
+const ctTag=cs=>{const a=CTYPES[cs.type][0];return cs.charge.toLowerCase()===a.toLowerCase()?a:a+' · '+cs.charge};
 const ctName=k=>k==='mixed'?'Mixed cases':CTYPES[k][0];
 const cTrials=()=>S.cc.match==='quick'?1:(+S.cc.bo||3);
 const cNeed=()=>Math.ceil(cTrials()/2);
@@ -49,9 +51,10 @@ const spinPub=sp=>sp?{id:sp.id,ids:sp.ids,ang:Math.round(sp.ang*10)/10,w:sp.w,el
 const spinSeen={};
 function spinLocal(sp,wantEl){if(!sp)return wantEl?0:false;if(!spinSeen[sp.id])spinSeen[sp.id]=Date.now()-Math.min(+sp.el||0,SPIN_MS);const el=Date.now()-spinSeen[sp.id];
  if(el<SPIN_MS&&!spinSeen[sp.id+'t']){spinSeen[sp.id+'t']=1;setTimeout(()=>{try{render()}catch(e){}},SPIN_MS-el+60)}return wantEl?el:el<SPIN_MS}
-function wheelHTML(cols,labels,sp,el){const n=cols.length,seg=360/n,done=!!sp&&el>=SPIN_MS,go=!!sp&&!done,to=sp?1080+sp.ang:0,wi=sp?sp.ids.indexOf(sp.w):-1;
- const grad=cols.map((c,i)=>`${c} ${i*seg}deg ${(i+1)*seg}deg`).join(',');
- const lab=labels.map((l,i)=>{const m=(i+.5)*seg*Math.PI/180;return`<span class="wl${done&&i===wi?' win':''}" style="left:${50+33*Math.sin(m)}%;top:${50-33*Math.cos(m)}%">${esc(String(l).slice(0,12))}</span>`}).join('');
+// a 2-way wheel is turned half a circle so the first team sits on the left, like the cards beside it
+function wheelHTML(cols,labels,sp,el){const n=cols.length,seg=360/n,O=n===2?180:0,done=!!sp&&el>=SPIN_MS,go=!!sp&&!done,to=sp?1080+sp.ang+O:0,wi=sp?sp.ids.indexOf(sp.w):-1;
+ const grad=`from ${O}deg,`+cols.map((c,i)=>`${c} ${i*seg}deg ${(i+1)*seg}deg`).join(',');
+ const lab=labels.map((l,i)=>{const m=((i+.5)*seg+O)*Math.PI/180;return`<span class="wl${done&&i===wi?' win':''}" style="left:${50+33*Math.sin(m)}%;top:${50-33*Math.cos(m)}%">${esc(String(l).slice(0,12))}</span>`}).join('');
  return`<div class="wheel${done?' done':''}" aria-hidden="true" style="background:conic-gradient(${grad})">${lab}<div class="wring${go?' go':''}${sp?'':' idle'}" style="--to:${to}deg${go?`;animation-delay:-${Math.round(el)}ms`:''}"></div><div class="whub"></div></div>`}
 const FLIP_MS=SPIN_MS;
 const flipSpin=()=>!!(S.p3&&S.p3.flip&&Date.now()-S.p3.at<FLIP_MS);
@@ -242,7 +245,7 @@ function half(t){const d=S.debate,p=curPh(),live=speaker()===t&&p.k!=='prep'&&p.
  return`<section class="half ${t} ${live?'live':''}">
  <div class="tn">${esc(name(t))}</div>
  <div><div class="lab">Argues</div><div class="st">${esc(stance(d,t))}</div></div>
- <div class="roster" data-roster="${t}">${rosterHtml(t)}</div><div><div class="lab">${t==='red'?'Red Chief':'Blue Captain'} · gives the opening</div><div class="spk">${esc(leadNick(t)||'Nobody yet')}</div></div>
+ <div class="roster" data-roster="${t}">${rosterHtml(t)}</div><div><div class="lab">${t==='red'?'Red Chief':'Blue Captain'} · gives the opening</div><div class="spk" data-lead="${t}">${esc(leadNick(t)||'Nobody yet')}</div></div>
  ${live?`<span class="badge">${isOpen?(d.floor===t&&d.floorBy?esc(d.floorBy)+' has the floor':'Has the floor'):'Speaking'}</span>`:''}
  <div class="foot">
   <div class="row" style="justify-content:space-between"><span class="lab">Interruptions left</span><span class="dots">${Array.from({length:+S.cfg.ints},(_,i)=>`<i class="${i<d.ints[t]?'on':''}"></i>`).join('')}</span></div>
@@ -279,7 +282,7 @@ function vVerdict(){const d=S.debate,v=S.verdict,ai=S.cfg.judge==='ai',cap=capNo
   <div class="step"><button data-act="vs" data-t="${t}" data-v="-1" type="button" aria-label="Lower score">−</button><b data-g="v-${t}">${v[t]}</b><button data-act="vs" data-t="${t}" data-v="1" type="button" aria-label="Raise score" ${full?'disabled':''}>+</button><span class="muted small">${d.bonus[t]?`, ${d.bonus[t]>0?'+':''}${d.bonus[t]} bonus`:''}</span></div>
   ${v.why&&v.why[t]?`<div class="why">${esc(v.why[t])}</div>`:''}</div>`;
  return`<div class="wrap" style="padding-block:28px 48px">${roundProg()}<p class="muted" style="margin:14px 0 6px;font-weight:700">Verdict</p><h2 style="font-size:clamp(24px,3.4vw,36px)">${esc(d.topic.q)}</h2>
- <p style="margin:12px 0 0"><span class="cap">The judge has ${cap} points to split between both teams · ${Math.max(0,cap-used)} left</span></p>
+ <p style="margin:12px 0 0"><span class="cap">The judge has ${cap} point${cap===1?'':'s'} to split between both teams · ${Math.max(0,cap-used)} left</span></p>
  ${ai?`<div style="display:grid;gap:10px;margin-top:16px">${SAMPLE?`<button class="pri" data-act="aijudge" type="button" ${v.busy?'disabled':''} style="justify-self:start">${v.busy?'The AI judge is deciding…':v.why?'Ask the AI judge again':'Ask the AI judge for a verdict'}</button>`:`<p class="muted" style="margin:0">The AI judge isn't available here, so score this one by hand.</p>`}
  ${v.err?`<p style="color:var(--redt);margin:0">${esc(v.err)}</p>`:''}${v.sum?`<div class="card">${esc(v.sum)}</div>`:''}<p class="muted small" style="margin:0">${d.tx.filter(l=>!l.ev).length} transcript lines heard.</p></div>`:''}
  <div class="vgrid">${col('red')}${col('blue')}</div>
@@ -333,7 +336,7 @@ function chalf(t){const tr=S.trial,p=curPh(),role=t===tr.pros?'pros':'def',live=
  return`<section class="half ${role} ${live?'live':''}">
  <span class="role">${role==='pros'?'Prosecution':'Defense'}</span>
  <div class="st" style="font-size:clamp(20px,2.2vw,26px)">${role==='pros'?'Prove '+esc(cs.defendant.split(',')[0])+' is guilty':'Show '+esc(cs.defendant.split(',')[0])+' is not guilty'}</div>
- <div class="roster" data-roster="${t}">${rosterHtml(t)}</div><div><div class="lab">${role==='pros'?'Lead Prosecutor':'Lead Defense'} · gives the opening</div><div class="spk">${esc(leadNick(t)||'Nobody yet')}</div></div>${(tr.caseBy||{})[t]?`<div><div class="lab">Making the case</div><div class="spk">${esc(tr.caseBy[t])}</div></div>`:''}
+ <div class="roster" data-roster="${t}">${rosterHtml(t)}</div><div><div class="lab">${role==='pros'?'Lead Prosecutor':'Lead Defense'} · gives the opening</div><div class="spk" data-lead="${t}">${esc(leadNick(t)||'Nobody yet')}</div></div>${(tr.caseBy||{})[t]?`<div><div class="lab">Making the case</div><div class="spk">${esc(tr.caseBy[t])}</div></div>`:''}
  ${live?`<span class="badge">Speaking</span>`:''}
  <div class="foot">
   <div class="row" style="justify-content:space-between"><span class="lab">Objections left</span><span class="dots">${Array.from({length:+S.cc.objs},(_,i)=>`<i class="${i<tr.objs[t]?'on':''}"></i>`).join('')}</span></div>
@@ -344,12 +347,12 @@ const REASONS=[['Misleading','They are twisting or skewing what the evidence say
 function vTrial(){const tr=S.trial,ps=cphases(tr),p=ps[tr.ph],ai=S.cc.judge==='ai';
  const who=p.k==='prep'?'Read the case file below':p.k==='review'?'Both sides prepare':(p.who==='pros'?'Prosecution':'Defense');
  const nx=tr.ph===ps.length-1?(S.cc.jury?'Send it to the jury':'Rest the case and rule'):'Next: '+ps[tr.ph+1].name+(ps[tr.ph+1].who?', '+(ps[tr.ph+1].who==='pros'?'Prosecution':'Defense'):'');
- return`<div class="qbar"><small>${esc(CTYPES[tr.cs.type][0])} · ${esc(tr.cs.charge)}</small><h2>${esc(tr.cs.title)}</h2>${cProg()}</div>
+ return`<div class="qbar"><small>${esc(ctTag(tr.cs))}</small><h2>${esc(tr.cs.title)}</h2>${cProg()}</div>
  <div class="wrap"><div class="stage">${chalf(tr.pros)}
  <section class="mid">
   <div class="steps">${['Prep','Openings','Cases','Verdict'].map((n,i)=>{const st=p.k==='prep'||p.k==='review'?0:p.k[0]==='o'?1:2;return`<span class="${i<st?'d':i===st?'c':''}">${n}</span>`}).join('')}</div>
   <div class="who" style="color:${p.who?ccol(tside(p.who),tr.pros):'var(--ink)'}">${who}</div>
-  ${p.k==='prep'?`<p class="muted small" style="margin:0">Then ${S.cc.review}s to prepare, ${S.cc.opening}s openings each, and ${S.cc.build} minutes each to make your case. Each team gets ${S.cc.objs} objections.</p><div class="ctl"><button class="pri big wide" data-act="cnext" type="button">Start case prep</button></div>`:clockBlock(ps,tr.ph,nx).replace('data-act="next"','data-act="cnext"').replace('data-act="prev"','data-act="cprev"')}
+  ${p.k==='prep'?`<p class="muted small" style="margin:0">Then ${S.cc.review}s to prepare, ${S.cc.opening}s openings each, and ${S.cc.build} minute${+S.cc.build===1?'':'s'} each to make your case. Each team gets ${S.cc.objs} objections.</p><div class="ctl"><button class="pri big wide" data-act="cnext" type="button">Start case prep</button></div>`:clockBlock(ps,tr.ph,nx).replace('data-act="next"','data-act="cnext"').replace('data-act="prev"','data-act="cprev"')}
   ${micBlock(ai)}
  </section>${chalf(other(tr.pros))}</div>
  ${caseFile(tr.cs)}

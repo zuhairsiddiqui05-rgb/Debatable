@@ -76,7 +76,7 @@ function vTboard(){const g=S.tg,t=g.turn,left=g.board.reduce((n,c)=>n+c.tiles.fi
  <div class="tj-board" style="--n:${g.board.length}">${g.board.map(c=>`<div class="tj-cat">${esc(c.cat)}</div>`).join('')}
  ${Array.from({length:TJ_ROWS},(_,r)=>g.board.map((c,ci)=>{const tl=c.tiles[r];return tl.done?tjDoneTile(tl):hostPlays(t)?`<button class="tj-tile" data-tact="topen" data-c="${ci}" data-r="${r}" type="button">${tl.v}</button>`:`<div class="tj-tile">${tl.v}</div>`}).join('')).join('')}</div>
  <p class="muted small" style="padding-bottom:40px">${g.m==='jbuzz'?'Anyone can buzz in. A right answer banks the points and picks next. A wrong answer loses them.':'The team that picks a tile answers it. If they miss, the next team can steal. Teams take turns picking.'} ${left} tile${left===1?'':'s'} left.</p></div>`}
-function vTq(){const g=S.tg,q=g.cur,hj=hostPlays('judge');
+function vTq(){const g=S.tg,q=g.cur,hj=tHostJudges();
  const can=t=>!q.res&&!q.buzz&&!q.tried.includes(t);
  let act='';
  if(q.res)act=`<div class="tj-ans"><small>Answer</small><b>${esc(q.q.a)}</b></div><p class="tj-res">${q.res==='none'?'No points on this one.':`${esc(tName(q.res))} banks <b>${q.v}</b>.`}</p><div class="row" style="justify-content:center"><button class="pri go" data-tact="tback" type="button">Back to the board</button></div>`;
@@ -129,6 +129,9 @@ function vTsetup(){const c=TC(),j=isJ(c.mode);return`<div class="wrap">${back('t
   <p class="note">Teams take turns. A right answer is worth ${MC_PTS}. A miss or running out of time hands the question to the next team to steal for ${MC_STEAL}. After every ${WAGER_EVERY} questions comes a wager round: every team bets any part of its points on one 400 or 500 question. Right wins the bet, wrong loses it. You pick the difficulty after the teams pick categories.</p></section>`}
  <section class="sec" style="padding-top:0;padding-bottom:48px"><button class="pri go" data-tact="tstart" type="button">Next: the lobby</button></section></div>`}
 // Only the judge marks Jeopardy answers (Zuhair, Dec 17), so in a party a Jeopardy game can't start without one. The host can be the judge.
+/* the host marks answers when it is the judge, or when no judge phone is in the party anymore (the judge left or lost signal
+   mid-game), so the game never gets stuck on a question */
+const tHostJudges=()=>hostPlays('judge')||(!!(party&&party.host)&&!judgeId());
 const tNoJudge=()=>TC().mode!=='mc'&&!!(party&&party.host)&&!judgeId();
 // Buzzing needs each team on its own phone, so with no party it can't start (one shared screen would let anyone buzz for anyone)
 const tNoPhones=()=>tMode()==='jbuzz'&&!(party&&party.host);
@@ -255,9 +258,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tact]');if
  case'tbz':c.buzz=v==='1';saveTC();render();break;
  case'topen':if(S.tg&&hostPlays(S.tg.turn))tjOpen(+b.dataset.c,+b.dataset.r);break;
  case'tbuzz':if(hostPlays(b.dataset.t))tjBuzz(b.dataset.t);break;
- case'tpeek':if(S.tg.cur&&hostPlays('judge')){S.tg.cur.peek=true;render()}break;
- case'tmark':if(hostPlays('judge'))tjMark(v==='c');break;
- case'tnobody':if(hostPlays('judge'))tjNobody();break;
+ case'tpeek':if(S.tg.cur&&tHostJudges()){S.tg.cur.peek=true;render()}break;
+ case'tmark':if(tHostJudges())tjMark(v==='c');break;
+ case'tnobody':if(tHostJudges())tjNobody();break;
  case'tback':tjDone();break;
  case'tend':go('tfinal');break;
  case'twnext':mcNext();break;
@@ -346,7 +349,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tpact]');i
  if(a==='tdp'){ev.v=b.dataset.v;PR&&PR.presence({tdp:ev}).catch(()=>{});return}
  if(a==='twbl'){const el=document.getElementById('tpbet');ev.v=Math.max(0,Math.min(+b.dataset.m||0,Math.floor(+(el&&el.value)||0)));PR&&PR.presence({twb:ev}).catch(()=>{});toast('Bet locked in: '+fmt(ev.v));return}
  if(a==='twl'){ev.v=+b.dataset.v;party.twl={q:x.id,v:ev.v};PR&&PR.presence({twl:ev}).catch(()=>{});toast('Locked in '+LETTERS[ev.v]);render();return}
- if(a==='tbz'){const t=party.role;if(!(FS.tt||[]).includes(t)||FS.tm!=='jbuzz'||(x.tr||[]).includes(t)||x.b||x.r)return;ev.t=t;party.tbz=ev;PR&&PR.presence({tbz:ev}).catch(()=>{});try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}toast('You buzzed in')}
+ if(a==='tbz'){const t=party.role;if(!(FS.tt||[]).includes(t)||FS.tm!=='jbuzz'||(x.tr||[]).includes(t)||x.b||x.r)return;ev.t=t;party.tbz=ev;PR&&PR.presence({tbz:ev}).catch(()=>{});try{navigator.vibrate&&navigator.vibrate(80)}catch(_){}toast('Buzz sent. The fastest team gets it')}
  else if(a==='tlk'){ev.v=+b.dataset.v;party.tlk={q:x.id,t:x.t,v:ev.v};PR&&PR.presence({tlk:ev}).catch(()=>{});toast('Locked in '+LETTERS[ev.v]);render()}
  else if(a==='tjm'){ev.v=b.dataset.v;PR&&PR.presence({tjm:ev}).catch(()=>{});toast(ev.v==='c'?'Marked correct':ev.v==='n'?'Nobody got it':'Marked wrong')}});
 
